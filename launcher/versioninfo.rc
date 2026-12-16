@@ -1,0 +1,37 @@
+// Version-info block shared by StrangleholdRecomp.exe, StrangleholdLauncher.exe and StrangleholdSetup.exe.
+// Windows shows it under Properties > Details, and antivirus heuristics trust an exe with
+// one more than an anonymous one. Include it from a .rc after defining:
+//   JWSH_VI_DESCRIPTION  "..."   (FileDescription)
+//   JWSH_VI_FILENAME     "..."   (OriginalFilename / InternalName)
+// jwsh_version_rc.h (written by CMake from VERSION) supplies the numbers.
+#include <winver.h>
+#include "jwsh_version_rc.h"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    JWSH_VER_MAJOR, JWSH_VER_MINOR, JWSH_VER_PATCH, 0
+ PRODUCTVERSION JWSH_VER_MAJOR, JWSH_VER_MINOR, JWSH_VER_PATCH, 0
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      0
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_APP
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080904B0"
+        BEGIN
+            VALUE "CompanyName",      "zonehammer"
+            VALUE "FileDescription",  JWSH_VI_DESCRIPTION
+            VALUE "FileVersion",      JWSH_VER_STRING
+            VALUE "InternalName",     JWSH_VI_FILENAME
+            VALUE "LegalCopyright",   "Stranglehold Recompiled project (MIT). Stranglehold is a trademark of its owners."
+            VALUE "OriginalFilename", JWSH_VI_FILENAME
+            VALUE "ProductName",      "Stranglehold Recompiled"
+            VALUE "ProductVersion",   JWSH_VER_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0809, 1200
+    END
+END

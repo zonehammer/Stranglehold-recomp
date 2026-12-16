@@ -1,0 +1,7 @@
+// StrangleholdRecomp.exe's icon; Xenia's window class loads MAINICON.
+MAINICON ICON "../launcher/game.ico"
+
+// Version info (Properties > Details).
+#define JWSH_VI_DESCRIPTION "Stranglehold Recompiled"
+#define JWSH_VI_FILENAME    "StrangleholdRecomp.exe"
+#include "../launcher/versioninfo.rc"
