@@ -1789,7 +1789,7 @@ namespace
     }
 
     // Snapshots of the guest output (what the GPU produced, before the window):
-    // by default one every 5 s for the first 2 minutes into "frames/", each logged
+    // with JWSH_SNAPSHOTS=1, one every 5 s for the first 2 minutes into "frames/", each logged
     // with its average brightness, to tell rendering problems from presentation
     // problems. JWSH_DUMP_FRAMES=<folder> / JWSH_DUMP_INTERVAL=<ms> dump continuously.
     void DumpThread(void*)
@@ -2204,7 +2204,11 @@ namespace jwsh::renderer
                           background ? " (pipelines finish building in the background: see xenia_gpu.log)" : "");
             renderer_host::Log(text);
         }
-        renderer_host::StartThread(DumpThread, nullptr, "Frame dump");
+        // Guest output snapshots are for testing only: one every 5 s, written next to
+        // the exe, filled players' drives (several GB). JWSH_SNAPSHOTS=1 turns on the
+        // first 2 minutes' worth, JWSH_DUMP_FRAMES=<folder> dumps continuously.
+        if (std::getenv("JWSH_SNAPSHOTS") || std::getenv("JWSH_DUMP_FRAMES"))
+            renderer_host::StartThread(DumpThread, nullptr, "Frame dump");
         return true;
     }
 
