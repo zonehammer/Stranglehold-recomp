@@ -104,3 +104,10 @@ if(MSVC)
 else()
     target_compile_options(StrangleholdRecomp PRIVATE -fno-strict-aliasing -Wall -Wno-unused-parameter -Wno-unused-function)
 endif()
+
+# HD replacements for the game's button icons (assets/hd_textures, see prompts.cpp).
+if(EXISTS ${CMAKE_SOURCE_DIR}/assets/hd_textures)
+    add_custom_command(TARGET StrangleholdRecomp POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets/hd_textures
+                $<TARGET_FILE_DIR:StrangleholdRecomp>/hd_textures)
+endif()

@@ -2014,8 +2014,25 @@ namespace
     }
 }
 
+namespace jwsh::prompts
+{
+    bool ReplaceTexture(uint32_t format, uint32_t w, uint32_t h, bool tiled, uint32_t endian, uint32_t pitch,
+                        const uint8_t* data, uint32_t& scale, std::vector<uint8_t>* rgba);
+}
+
 namespace jwsh::renderer
 {
+    bool DecodePng(const std::vector<uint8_t>& png, int& w, int& h, std::vector<uint8_t>& rgba)
+    {
+        int n = 0;
+        stbi_uc* px = png.empty() ? nullptr : stbi_load_from_memory(png.data(), int(png.size()), &w, &h, &n, 4);
+        if (!px)
+            return false;
+        rgba.assign(px, px + size_t(w) * h * 4);
+        stbi_image_free(px);
+        return true;
+    }
+
     bool Enabled()
     {
         const char* e = std::getenv("JWSH_RENDERER");
@@ -2040,6 +2057,12 @@ namespace jwsh::renderer
             jwsh::renderer_host::WorldTextureSeen(phys, data, format, w, h, tiled, endian, pitch, mipPhys, mipData,
                                                  mipSize, baseSize);
         };
+        if (GAME_JWSH)
+            xe::gpu::jwsh_texture_replace = [](uint32_t format, uint32_t w, uint32_t h, bool tiled, uint32_t endian,
+                                               uint32_t pitch, const uint8_t* data, uint32_t& scale,
+                                               std::vector<uint8_t>* rgba) {
+                return jwsh::prompts::ReplaceTexture(format, w, h, tiled, endian, pitch, data, scale, rgba);
+            };
         if (s_running)
             return true;
         cvars::log_to_stdout = false;

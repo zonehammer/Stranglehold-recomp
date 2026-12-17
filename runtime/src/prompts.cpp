@@ -30,6 +30,7 @@
 #include "prompt_art_ps.h"
 
 #include <algorithm>
+#include <cmath>
 #include <atomic>
 #include <cstring>
 #include <filesystem>
@@ -258,8 +259,312 @@ namespace
     int s_worldRedrawn = 0;
 }
 
+namespace jwsh::renderer
+{
+    bool DecodePng(const std::vector<uint8_t>& png, int& w, int& h, std::vector<uint8_t>& rgba);   // xenia_bridge.cpp
+}
+namespace jwsh::os
+{
+    std::string ExeDir();
+}
 namespace jwsh::prompts
 {
+    // HD replacements for small DXT textures (the button icons): the base level
+    // untiled and byte-swapped into blocks, hashed as the UI texture dump names
+    // it (JWSH_DUMP_UI_TEXTURES), and looked up as hd_textures/<set>/<HASH>.png
+    // next to the exe, where <set> follows the button prompt option. The PNG is
+    // the texture at 2-8x its size; the renderer creates the host texture at
+    // that size. overlay_<HASH>.png instead is drawn over the guest texture
+    // (enlarged): where its alpha is not 0 it replaces the texel (alpha 1 means
+    // a cleared texel) - the font page, whose letters stay the game's own.
+    namespace
+    {
+        bool LinearBlocks(uint32_t format, uint32_t w, uint32_t h, bool tiled, uint32_t endian, uint32_t pitch,
+                          const uint8_t* data, std::vector<uint8_t>& lin, uint64_t& hash)
+        {
+            if (!data || !tiled || w > 1024 || h > 1024 || w % 4 || h % 4 || (format != 18 && format != 20))
+                return false;
+            unsigned bpbLog2 = format == 18 ? 3 : 4;
+            uint32_t bs = 1u << bpbLog2, bw = w / 4, bh = h / 4;
+            lin.resize(size_t(bw) * bh * bs);
+            for (uint32_t y = 0; y < bh; y++)
+                for (uint32_t x = 0; x < bw; x++)
+                {
+                    const uint8_t* s = data + Tiled2D(x, y, pitch, bpbLog2);
+                    uint8_t* d = &lin[(y * bw + x) * bs];
+                    for (uint32_t i = 0; i < bs; i += 2)
+                    {
+                        d[i] = endian == 1 ? s[i + 1] : s[i];
+                        d[i + 1] = endian == 1 ? s[i] : s[i + 1];
+                    }
+                }
+            hash = 0xcbf29ce484222325ull;
+            for (uint8_t b : lin)
+                hash = (hash ^ b) * 0x100000001b3ull;
+            return true;
+        }
+
+        struct HdImage
+        {
+            int w = 0, h = 0;
+            bool overlay = false;   // overlay_<HASH>.png: drawn over the guest texture
+            std::vector<uint8_t> rgba;
+        };
+        std::mutex s_hdLock;
+        std::unordered_map<std::string, std::unordered_map<uint64_t, HdImage>> s_hdSets;
+
+        const char* HdSetName()
+        {
+            switch (WantedArt())
+            {
+            case Art::PlayStation: return "playstation";
+            case Art::Keyboard: return "keyboard";
+            default: return "xbox";
+            }
+        }
+
+        HdImage ReadPng(const std::filesystem::path& path)
+        {
+            HdImage img;
+            std::ifstream f(path, std::ios::binary);
+            std::vector<uint8_t> png((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+            if (!jwsh::renderer::DecodePng(png, img.w, img.h, img.rgba))
+                img = {};
+            return img;
+        }
+
+        // `pic` drawn into (x, y, w, h) of `dst`, keeping its shape, centred
+        // (4x4 samples a pixel, alpha-weighted).
+        void DrawFitted(HdImage& dst, const HdImage& pic, int x, int y, int w, int h, bool overlay)
+        {
+            if (pic.w <= 0 || pic.h <= 0)
+                return;
+            float sc = std::min(float(w) / pic.w, float(h) / pic.h);
+            int dw = std::max(1, int(pic.w * sc + 0.5f)), dh = std::max(1, int(pic.h * sc + 0.5f));
+            int ox = x + (w - dw) / 2, oy = y + (h - dh) / 2;
+            for (int py = 0; py < dh; py++)
+                for (int px = 0; px < dw; px++)
+                {
+                    int tx = ox + px, ty = oy + py;
+                    if (tx < 0 || ty < 0 || tx >= dst.w || ty >= dst.h)
+                        continue;
+                    float acc[4] = {};
+                    for (int sy = 0; sy < 4; sy++)
+                        for (int sx = 0; sx < 4; sx++)
+                        {
+                            int u = std::min(pic.w - 1, int((px + (sx + 0.5f) / 4) / sc));
+                            int v = std::min(pic.h - 1, int((py + (sy + 0.5f) / 4) / sc));
+                            const uint8_t* p = &pic.rgba[(size_t(v) * pic.w + u) * 4];
+                            float a = p[3];
+                            acc[0] += p[0] * a; acc[1] += p[1] * a; acc[2] += p[2] * a; acc[3] += a;
+                        }
+                    uint8_t* d = &dst.rgba[(size_t(ty) * dst.w + tx) * 4];
+                    uint8_t alpha = uint8_t(std::min(255.f, acc[3] / 16 + 0.5f));
+                    if (!alpha)
+                        continue;
+                    for (int c = 0; c < 3; c++)
+                        d[c] = uint8_t(std::min(255.f, acc[c] / acc[3] + 0.5f));
+                    d[3] = overlay && alpha == 1 ? 2 : alpha;   // overlay: alpha 1 means cleared
+                }
+        }
+
+        // What a pad button (A ... BACK) is bound to: mouse_<n> (with mouse aim
+        // on), key_<NAME>, or pad_<PAD> when nothing is.
+        std::string KeyboardPicture(const std::string& pad)
+        {
+            if (jwsh::options::MouseAim())
+                for (int b = 0; b < 5; b++)
+                    if (jwsh::options::MouseBinding(b) == pad)
+                        return "mouse_" + std::to_string(b);
+            std::string id = pad;
+            for (auto& c : id)
+                c = char(std::tolower(static_cast<unsigned char>(c)));
+            std::string key = FirstKey(id.c_str());
+            return key.empty() ? "pad_" + pad : "key_" + key;
+        }
+
+        // The keyboard set: hd_textures/keyboard/layout.txt says where each pad
+        // button sits in each texture; the bound key's picture is drawn there.
+        std::string KeyboardSignature()
+        {
+            std::string sig = std::to_string(jwsh::options::KeyBindingsVersion()) + (jwsh::options::MouseAim() ? "m" : "-");
+            for (int b = 0; b < 5; b++)
+                sig += "," + jwsh::options::MouseBinding(b);
+            return sig;
+        }
+
+        void BuildKeyboardSet(std::unordered_map<uint64_t, HdImage>& set)
+        {
+            std::filesystem::path dir = std::filesystem::path(jwsh::os::ExeDir()) / "hd_textures" / "keyboard";
+            std::ifstream layout(dir / "layout.txt");
+            std::unordered_map<std::string, HdImage> pics;
+            HdImage* cur = nullptr;
+            int margin = 0;
+            std::string line;
+            while (std::getline(layout, line))
+            {
+                char kind[16] = {}, name[64] = {};
+                int x = 0, y = 0, w = 0, h = 0;
+                if (std::sscanf(line.c_str(), "%15s", kind) != 1 || kind[0] == '#')
+                    continue;
+                if (!std::strcmp(kind, "icon") || !std::strcmp(kind, "overlay"))
+                {
+                    margin = 0;
+                    if (std::sscanf(line.c_str(), "%15s %63s %d %d %d", kind, name, &w, &h, &margin) < 4 || w <= 0 ||
+                        h <= 0 || w > 4096 || h > 4096)
+                    {
+                        cur = nullptr;
+                        continue;
+                    }
+                    cur = &set[std::strtoull(name, nullptr, 16)];
+                    cur->w = w;
+                    cur->h = h;
+                    cur->overlay = kind[0] == 'o';
+                    cur->rgba.assign(size_t(w) * h * 4, 0);
+                }
+                else if (!std::strcmp(kind, "rect") && cur &&
+                         std::sscanf(line.c_str(), "%15s %63s %d %d %d %d", kind, name, &x, &y, &w, &h) == 6)
+                {
+                    if (cur->overlay)   // clear the game's glyph there
+                        for (int ty = std::max(0, y - margin); ty < std::min(cur->h, y + h + margin); ty++)
+                            for (int tx = std::max(0, x - margin); tx < std::min(cur->w, x + w + margin); tx++)
+                                cur->rgba[(size_t(ty) * cur->w + tx) * 4 + 3] = 1;
+                    std::string pic = KeyboardPicture(name);
+                    if (!pics.count(pic))
+                        pics[pic] = ReadPng(dir / (pic + ".png"));
+                    if (pics[pic].w == 0)
+                        pic = std::string("pad_") + name, pics[pic] = ReadPng(dir / (pic + ".png"));
+                    DrawFitted(*cur, pics[pic], x, y, w, h, cur->overlay);
+                }
+            }
+        }
+
+        // The set's images, read once (all PNGs in the folder).
+        std::unordered_map<uint64_t, HdImage>& HdSet(const char* name)
+        {
+            static std::string s_keyboardSig;
+            bool keyboard = !std::strcmp(name, "keyboard");
+            if (keyboard && s_keyboardSig != KeyboardSignature())
+            {
+                s_keyboardSig = KeyboardSignature();
+                s_hdSets.erase(name);
+            }
+            auto it = s_hdSets.find(name);
+            if (it != s_hdSets.end())
+                return it->second;
+            auto& set = s_hdSets[name];
+            if (keyboard)
+            {
+                BuildKeyboardSet(set);
+                jwsh::Log("[hd] keyboard: %zu textures", set.size());
+                return set;
+            }
+            std::error_code ec;
+            std::filesystem::path dir = std::filesystem::path(jwsh::os::ExeDir()) / "hd_textures" / name;
+            for (auto& e : std::filesystem::directory_iterator(dir, ec))
+            {
+                std::string stem = e.path().stem().string();
+                if (e.path().extension() != ".png" || stem.size() < 16)
+                    continue;
+                uint64_t hash = std::strtoull(stem.substr(stem.size() - 16).c_str(), nullptr, 16);
+                std::ifstream f(e.path(), std::ios::binary);
+                std::vector<uint8_t> png((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+                HdImage img;
+                img.overlay = stem.rfind("overlay_", 0) == 0;
+                if (hash && jwsh::renderer::DecodePng(png, img.w, img.h, img.rgba))
+                    set[hash] = std::move(img);
+            }
+            jwsh::Log("[hd] %s: %zu textures", name, set.size());
+            return set;
+        }
+    }
+
+    bool ReplaceTexture(uint32_t format, uint32_t w, uint32_t h, bool tiled, uint32_t endian, uint32_t pitch,
+                        const uint8_t* data, uint32_t& scale, std::vector<uint8_t>* rgba)
+    {
+#if GAME_JWSH
+        static const bool s_off = std::getenv("JWSH_NO_HD_TEXTURES") != nullptr;
+        if (s_off)
+            return false;
+        std::vector<uint8_t> lin;
+        uint64_t hash;
+        if (!LinearBlocks(format, w, h, tiled, endian, pitch, data, lin, hash))
+            return false;
+        std::lock_guard lock(s_hdLock);
+        // This set's image, else the Xbox one.
+        const HdImage* img = nullptr;
+        for (const char* name : { HdSetName(), "xbox" })
+        {
+            auto& set = HdSet(name);
+            auto it = set.find(hash);
+            if (it != set.end())
+            {
+                img = &it->second;
+                break;
+            }
+        }
+        if (img && (img->w % w || img->h % h || img->w / w != img->h / h || img->w / w < 2 || img->w / w > 8))
+            img = nullptr;
+        if (!rgba)
+        {
+            if (!img)
+                return false;
+            scale = uint32_t(img->w) / w;
+            return true;
+        }
+        if (img && uint32_t(img->w) == w * scale && !img->overlay)
+        {
+            rgba->assign(img->rgba.begin(), img->rgba.end());
+            return true;
+        }
+        if (!(img && uint32_t(img->w) == w * scale))
+            img = nullptr;
+        // Something else now at this address (or another set's size): the guest
+        // texture itself, enlarged (bilinear). With an overlay, drawn over that.
+        using namespace jwsh::prompt_art;
+        std::vector<Rgba> px(size_t(w) * h);
+        if (format == 18)
+            DecodeDxt1(lin.data(), int(w), int(h), px.data());
+        else
+            DecodeDxt5(lin.data(), int(w), int(h), px.data());
+        uint32_t W = w * scale, H = h * scale;
+        rgba->resize(size_t(W) * H * 4);
+        for (uint32_t y = 0; y < H; y++)
+            for (uint32_t x = 0; x < W; x++)
+            {
+                uint8_t* d = &(*rgba)[(size_t(y) * W + x) * 4];
+                const uint8_t* o = img ? &img->rgba[(size_t(y) * W + x) * 4] : nullptr;
+                if (o && o[3])
+                {
+                    bool cleared = o[3] == 1;
+                    d[0] = cleared ? 0 : o[0]; d[1] = cleared ? 0 : o[1];
+                    d[2] = cleared ? 0 : o[2]; d[3] = cleared ? 0 : o[3];
+                    continue;
+                }
+                float fx = (x + 0.5f) / scale - 0.5f, fy = (y + 0.5f) / scale - 0.5f;
+                int x0 = int(std::floor(fx)), y0 = int(std::floor(fy));
+                float tx = fx - x0, ty = fy - y0;
+                float acc[4] = {}, wsum = 0;
+                for (int j = 0; j < 2; j++)
+                    for (int i = 0; i < 2; i++)
+                    {
+                        int sx = std::clamp(x0 + i, 0, int(w) - 1), sy = std::clamp(y0 + j, 0, int(h) - 1);
+                        float wt = (i ? tx : 1 - tx) * (j ? ty : 1 - ty);
+                        const Rgba& p = px[size_t(sy) * w + sx];
+                        float a = p.a * wt;
+                        acc[0] += p.r * a; acc[1] += p.g * a; acc[2] += p.b * a; acc[3] += a;
+                        wsum += wt;
+                    }
+                for (int c = 0; c < 3; c++)
+                    d[c] = acc[3] > 0 ? uint8_t(std::min(255.f, acc[c] / acc[3] + 0.5f)) : 0;
+                d[3] = uint8_t(std::min(255.f, acc[3] / std::max(wsum, 1e-6f) + 0.5f));
+            }
+        return true;
+#else
+        return false;
+#endif
+    }
+
     void WorldTextureSeen(uint32_t phys, uint8_t* data, uint32_t format, uint32_t w, uint32_t h, bool tiled,
                           uint32_t endian, uint32_t pitch)
     {
@@ -268,6 +573,44 @@ namespace jwsh::prompts
         // small DXT1 / DXT5 texture a draw reads, once, as a .tga named by its
         // address, size and a hash of its blocks.
         static const char* s_dumpDir = std::getenv("JWSH_DUMP_UI_TEXTURES");
+        if (s_dumpDir && tiled && w <= 512 && h <= 512 && format == 6)
+        {
+            // k_8_8_8_8: untile and swap to bytes A R G B (big-endian order).
+            uint32_t bw = w;
+            std::vector<uint8_t> px(size_t(w) * h * 4);
+            for (uint32_t y = 0; y < h; y++)
+                for (uint32_t x = 0; x < bw; x++)
+                {
+                    const uint8_t* src = data + Tiled2D(x, y, pitch, 2);
+                    uint8_t b[4] = { src[0], src[1], src[2], src[3] };
+                    if (endian == 1) { std::swap(b[0], b[1]); std::swap(b[2], b[3]); }
+                    else if (endian == 2) { std::swap(b[0], b[3]); std::swap(b[1], b[2]); }
+                    uint8_t* d = &px[(size_t(y) * w + x) * 4];
+                    d[0] = b[3]; d[1] = b[2]; d[2] = b[1]; d[3] = b[0];   // tga BGRA from ARGB
+                }
+            uint64_t hash = 0xcbf29ce484222325ull;
+            for (uint8_t v : px)
+                hash = (hash ^ v) * 0x100000001b3ull;
+            static std::mutex s_dumpLock8;
+            static std::unordered_map<uint64_t, bool> s_dumped8;
+            std::lock_guard lock(s_dumpLock8);
+            if (!s_dumped8[hash])
+            {
+                s_dumped8[hash] = true;
+                char name[512];
+                std::snprintf(name, sizeof(name), "%s/%08X_%ux%u_8888_%016llX.tga", s_dumpDir, phys, w, h, (unsigned long long)hash);
+                if (FILE* f = std::fopen(name, "wb"))
+                {
+                    uint8_t hdr[18] = { 0, 0, 2 };
+                    hdr[12] = uint8_t(w); hdr[13] = uint8_t(w >> 8);
+                    hdr[14] = uint8_t(h); hdr[15] = uint8_t(h >> 8);
+                    hdr[16] = 32; hdr[17] = 0x28;
+                    std::fwrite(hdr, 1, 18, f);
+                    std::fwrite(px.data(), 1, px.size(), f);
+                    std::fclose(f);
+                }
+            }
+        }
         if (s_dumpDir && tiled && w <= 512 && h <= 512 && w % 4 == 0 && h % 4 == 0 && (format == 18 || format == 20))
         {
             using namespace jwsh::prompt_art;
