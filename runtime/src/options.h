@@ -7,7 +7,11 @@ namespace jwsh::options
 {
     void Load();
     void Save();
-    void ResetDefaults();   // F1: options back to their defaults (not key bindings, window or graphics card choices)
+    void ResetDefaults();
+    // Screen filter laid over the final picture (0 off .. 9), strength 0-100 (jwsh_colour.h).
+    int ScreenFilter();
+    int ScreenFilterStrength();
+    void SetScreenFilter(int filter, int strength);   // F1: options back to their defaults (not key bindings, window or graphics card choices)
     void ApplyHandheldPreset();   // F1 / launcher: settings for handheld APUs (Z1 Extreme class); resolution needs a restart
 
     // Frame rate: 30 (the game's own), 60, 120 or 144. F6 cycles through them.

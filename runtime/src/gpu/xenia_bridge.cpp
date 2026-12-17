@@ -474,6 +474,8 @@ namespace
         xe::gpu::d3d12::jwsh_contrast = jwsh::options::Contrast();
         xe::gpu::d3d12::jwsh_gamma = jwsh::options::Gamma();
         xe::gpu::d3d12::jwsh_saturation = jwsh::options::Saturation();
+        xe::gpu::d3d12::jwsh_screen_filter = jwsh::options::ScreenFilter();
+        xe::gpu::d3d12::jwsh_screen_filter_strength = jwsh::options::ScreenFilterStrength();
 #endif
         if (!s_graphics)
             return;
@@ -1317,6 +1319,22 @@ namespace
                 if (nb != b || nc != c || ng != g || ns != sat)
                 {
                     jwsh::options::SetColour(nb, nc, ng, ns);
+                    ApplyPostProcessing();
+                }
+                int sf = jwsh::options::ScreenFilter(), sfs = jwsh::options::ScreenFilterStrength();
+                int nsf = sf, nsfs = sfs;
+                static const char* kFilters[] = { "Off", "Hong Kong Grit (film grain)", "Tequila Time (drained, red kept)",
+                                                  "Comic Ink", "Old Reel (old film)", "Arcade (CRT)", "Night Vision",
+                                                  "Bloodbath (red pulse)", "Noir (black and white)", "Vivid (rich colour)" };
+                RowCombo("Screen filter", &nsf, kFilters, 10, "A look laid over the final picture. The menus here are not affected.");
+                if (nsf != 0)
+                {
+                    Row("Filter strength");
+                    ImGui::SliderInt("##filterstrength", &nsfs, 0, 100, "%d%%");
+                }
+                if (nsf != sf || nsfs != sfs)
+                {
+                    jwsh::options::SetScreenFilter(nsf, nsfs);
                     ApplyPostProcessing();
                 }
                 if (nb != 0 || nc != 100 || ng != 100 || ns != 100)
@@ -2222,6 +2240,8 @@ namespace jwsh::renderer
         xe::gpu::d3d12::jwsh_contrast = options::Contrast();
         xe::gpu::d3d12::jwsh_gamma = options::Gamma();
         xe::gpu::d3d12::jwsh_saturation = options::Saturation();
+        xe::gpu::d3d12::jwsh_screen_filter = options::ScreenFilter();
+        xe::gpu::d3d12::jwsh_screen_filter_strength = options::ScreenFilterStrength();
         xe::gpu::d3d12::jwsh_preload_pipelines = options::ShaderPreload();
 #endif
         xe::gpu::jwsh_gpu_progress = renderer_host::GpuProgress;

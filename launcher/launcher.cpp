@@ -115,7 +115,7 @@ namespace
         kFps = 100, kResolution, kFullscreen, kShowFps,
         kFilter, kSharpness, kSharpnessValue, kAntialiasing,
         kMouseAim, kSensitivity, kSensitivityValue, kInvertY, kVibration,
-        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kBrightnessValue, kContrast, kContrastValue, kGamma, kGammaValue, kSaturation, kSaturationValue, kFov, kFovValue, kAsyncShaders, kShaderPreload, kLanguage,
+        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kBrightnessValue, kContrast, kContrastValue, kGamma, kGammaValue, kSaturation, kSaturationValue, kScreenFilter, kFilterStrength, kFilterStrengthValue, kFov, kFovValue, kAsyncShaders, kShaderPreload, kLanguage,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
         kMonitor, kPadTest, kAchievements, kSuit, kPlates, kSkin, kHandheld,
@@ -144,7 +144,8 @@ namespace
 #else
     constexpr int kCharacterRow = 0;
 #endif
-    constexpr int kWindowHeight = 560 + kCharacterRow;   // logical pixels of controls below the banner
+    constexpr int kFilterRow = GAME_FR ? 0 : 24;   // the screen filter row in Picture
+    constexpr int kWindowHeight = 560 + kCharacterRow + kFilterRow;   // logical pixels of controls below the banner
 
     HWND Make(const wchar_t* cls, const wchar_t* text, DWORD style, int x, int y, int w, int h, int id)
     {
@@ -556,6 +557,10 @@ namespace
         s_ini.Set("contrast", Pos(kContrast));
         s_ini.Set("gamma", Pos(kGamma));
         s_ini.Set("saturation", Pos(kSaturation));
+#if !GAME_FR
+        s_ini.Set("screen_filter", Selected(kScreenFilter));
+        s_ini.Set("screen_filter_strength", Pos(kFilterStrength));
+#endif
         s_ini.Set("field_of_view", Pos(kFov));
 #if !GAME_JWSH
         s_ini.Set("button_prompts", Selected(kPrompts));
@@ -1486,7 +1491,7 @@ namespace
         Make(L"BUTTON", L"Clean up ▾", BS_PUSHBUTTON | WS_TABSTOP, 517, 288, 150, 26, kClearShaders);
 
         // Picture (applied with the game's gamma ramp; 0 / 100% = as the game has it)
-        Group(L"Picture", 10, 362, 670, 64);
+        Group(L"Picture", 10, 362, 670, 64 + kFilterRow);
         Label(L"Brightness", 22, 380, 72);
         Slider(kBrightness, kBrightnessValue, 96, 378, 190, -50, 50, clampIni("brightness", 0, -50, 50), L"");
         Label(L"Contrast", 22, 404, 72);
@@ -1495,6 +1500,13 @@ namespace
         Slider(kGamma, kGammaValue, 420, 378, 200, 50, 150, clampIni("gamma", 100, 50, 150), L"%");
         Label(L"Colour", 362, 404, 56);
         Slider(kSaturation, kSaturationValue, 420, 402, 200, 0, 200, clampIni("saturation", 100, 0, 200), L"%");
+#if !GAME_FR
+        // Screen filter: a look laid over the final picture (off by default), as NeverDead.
+        Label(L"Filter", 22, 428, 72);
+        Combo(kScreenFilter, 96, 426, 236, { L"Off", L"Hong Kong Grit (film grain)", L"Tequila Time (drained, red kept)", L"Comic Ink", L"Old Reel (old film)", L"Arcade (CRT)", L"Night Vision", L"Bloodbath (red pulse)", L"Noir (black and white)", L"Vivid (rich colour)" }, clampIni("screen_filter", 0, 0, 9));
+        Label(L"Strength", 362, 428, 56);
+        Slider(kFilterStrength, kFilterStrengthValue, 420, 426, 200, 0, 100, clampIni("screen_filter_strength", 100, 0, 100), L"%");
+#endif
 
 #if GAME_FR
         // Character (Jet's look, as the F1 menu's Character tab)
@@ -1511,7 +1523,7 @@ namespace
 #endif
 
         // Help
-        constexpr int dy = kCharacterRow;   // everything below moves up when there's no Character group
+        constexpr int dy = kCharacterRow + kFilterRow;   // everything below moves up when there's no Character group
         Group(L"Help", 10, 434 + dy, 670, 76);
         Make(L"BUTTON", L"Check for updates", BS_PUSHBUTTON | WS_TABSTOP, 22, 454 + dy, 150, 26, kCheckUpdates);
         Make(L"BUTTON", L"Report a bug...", BS_PUSHBUTTON | WS_TABSTOP, 186, 454 + dy, 150, 26, kReportBug);
@@ -1535,6 +1547,7 @@ namespace
             else if (HWND(lp) == Item(kContrast)) UpdateValueLabel(kContrast, kContrastValue, L"%");
             else if (HWND(lp) == Item(kGamma)) UpdateValueLabel(kGamma, kGammaValue, L"%");
             else if (HWND(lp) == Item(kSaturation)) UpdateValueLabel(kSaturation, kSaturationValue, L"%");
+            else if (HWND(lp) == Item(kFilterStrength)) UpdateValueLabel(kFilterStrength, kFilterStrengthValue, L"%");
             else if (HWND(lp) == Item(kFov)) UpdateValueLabel(kFov, kFovValue, L"\u00B0");
             return 0;
         case WM_COMMAND:
