@@ -207,7 +207,7 @@ namespace jwsh::options
         std::fprintf(f, "vibration = %d\n", s_vibration.load());
         std::fprintf(f, "god_mode = %d\n", s_godMode.load());
         std::fprintf(f, "infinite_ammo = %d\n", s_infiniteAmmo.load());
-#if GAME_FR
+#if GAME_FR || GAME_JWSH   // the launcher's key
         std::fprintf(f, "# field_of_view: horizontal field of view in degrees, 50-%d (%d = the game's own)\n", kMaxCameraFov, GAME_JWSH ? 90 : 52);
         std::fprintf(f, "field_of_view = %d\n", s_cameraFov.load());
 #else
