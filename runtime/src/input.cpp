@@ -1017,16 +1017,81 @@ namespace jwsh
         s_introPlaying = playing;
     }
 
+#ifdef _WIN32
+    namespace
+    {
+        // Raw mouse counts (WM_INPUT), read on a hidden message-only window of their
+        // own, so the native look gets the mouse's own movement: no Windows pointer
+        // speed or "Enhance pointer precision" acceleration, unlike the cursor.
+        std::atomic<long long> s_rawX{ 0 }, s_rawY{ 0 };
+        std::atomic<bool> s_rawOk{ false };
+
+        LRESULT CALLBACK RawWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+        {
+            if (msg == WM_INPUT)
+            {
+                RAWINPUT ri;
+                UINT size = sizeof(ri);
+                if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lp), RID_INPUT, &ri, &size, sizeof(RAWINPUTHEADER)) != UINT(-1) &&
+                    ri.header.dwType == RIM_TYPEMOUSE && !(ri.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE))
+                {
+                    s_rawX += ri.data.mouse.lLastX;
+                    s_rawY += ri.data.mouse.lLastY;
+                }
+            }
+            return DefWindowProcW(hwnd, msg, wp, lp);
+        }
+
+        void StartRawMouse()
+        {
+            static std::once_flag once;
+            std::call_once(once, [] {
+                if (std::getenv("JWSH_NO_RAW_MOUSE"))
+                    return;
+                std::thread([] {
+                    WNDCLASSW wc{};
+                    wc.lpfnWndProc = RawWndProc;
+                    wc.hInstance = GetModuleHandleW(nullptr);
+                    wc.lpszClassName = L"JwshRawMouse";
+                    RegisterClassW(&wc);
+                    HWND hwnd = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
+                    RAWINPUTDEVICE rid{ 0x01, 0x02, RIDEV_INPUTSINK, hwnd };   // generic desktop / mouse
+                    if (!hwnd || !RegisterRawInputDevices(&rid, 1, sizeof(rid)))
+                    {
+                        Log("Raw mouse: unavailable (error %lu); native look uses the cursor", GetLastError());
+                        return;
+                    }
+                    s_rawOk = true;
+                    Log("Raw mouse: on");
+                    MSG m;
+                    while (GetMessageW(&m, nullptr, 0, 0) > 0)
+                        DispatchMessageW(&m);
+                }).detach();
+            });
+        }
+    }
+#endif
+
     bool TakeLookDelta(double& dx, double& dy)
     {
         dx = dy = 0;
 #ifdef _WIN32
+        StartRawMouse();
         std::lock_guard lock(s_mouseLock);
         s_mouse.lastLook = std::chrono::steady_clock::now();
+        long long rx = s_rawX.exchange(0), ry = s_rawY.exchange(0);
         if (!s_mouse.captured || !options::MouseAim())
             return false;
-        dx = s_mouse.lookX;
-        dy = s_mouse.lookY;
+        if (s_rawOk)
+        {
+            dx = double(rx);
+            dy = double(ry);
+        }
+        else
+        {
+            dx = s_mouse.lookX;
+            dy = s_mouse.lookY;
+        }
         s_mouse.lookX = s_mouse.lookY = 0;
         return true;
 #else

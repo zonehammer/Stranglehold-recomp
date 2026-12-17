@@ -1528,7 +1528,7 @@ namespace
                 bool invert = jwsh::options::MouseInvertY();
                 if (RowCheck("Invert mouse Y", &invert))
                     jwsh::options::SetMouseInvertY(invert);
-#if GAME_DS || GAME_FR
+#if GAME_DS || GAME_FR || GAME_JWSH
                 bool native = jwsh::options::MouseNative();
                 if (RowCheck("Native mouse look", &native,
                              "The mouse turns the camera directly by an angle (no stick dead zone, acceleration or "
