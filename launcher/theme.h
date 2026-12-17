@@ -1,6 +1,6 @@
-// Stranglehold launcher look, "Teahouse Gold": black lacquer, dragon-gold headings,
-// checkboxes and sliders, and a lantern-red Play button, after the user's
-// "Bullet Symphony" icon art. The F1 menu uses the same palette
+// Stranglehold launcher look, "Lantern Red": black lacquer, lantern-red headings,
+// checkboxes and sliders, gold highlights and a red Play button, after the
+// user's "Bullet Symphony" art (launcher_banner.jpg). The F1 menu uses the same palette
 // (runtime/src/gpu/xenia_bridge.cpp, ApplyStyle). Names below still say "lava" for
 // the accent colour (kept from the Fracture launcher this comes from).
 //
@@ -27,15 +27,15 @@ namespace jwsh::theme
 {
     constexpr COLORREF kBg = RGB(14, 11, 10);          // black lacquer
     constexpr COLORREF kPanel = RGB(28, 22, 19);       // a section's panel
-    constexpr COLORREF kEdge = RGB(86, 64, 34);        // borders, slider track (old gilt)
-    constexpr COLORREF kHover = RGB(44, 34, 27);
+    constexpr COLORREF kEdge = RGB(82, 40, 34);        // borders, slider track (dark lacquer red)
+    constexpr COLORREF kHover = RGB(46, 30, 27);
     constexpr COLORREF kText = RGB(240, 232, 218);
     constexpr COLORREF kDim = RGB(170, 154, 130);
     constexpr COLORREF kDisabled = RGB(96, 86, 74);
-    constexpr COLORREF kLava = RGB(214, 164, 52);      // dragon gold (the accent)
-    constexpr COLORREF kLavaHot = RGB(246, 206, 110);  // polished gold, highlights
-    constexpr COLORREF kLavaDeep = RGB(128, 88, 18);   // dark gilt
-    constexpr COLORREF kOnLava = RGB(24, 16, 6);       // text and ticks on the accent colour
+    constexpr COLORREF kLava = RGB(214, 28, 22);       // lantern red (the accent)
+    constexpr COLORREF kLavaHot = RGB(246, 76, 52);    // lit lantern, highlights
+    constexpr COLORREF kLavaDeep = RGB(100, 8, 6);     // dark lacquer
+    constexpr COLORREF kOnLava = RGB(252, 242, 236);   // text and ticks on the accent colour
     constexpr COLORREF kOnPrimary = RGB(255, 244, 236);  // text on the lantern-red Play button
 
     inline HBRUSH Brush(COLORREF c)

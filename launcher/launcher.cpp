@@ -139,7 +139,12 @@ namespace
     HWND s_parent = nullptr;   // where Make() puts controls (the main window or the keyboard window)
 
     int s_bannerHeight = 0;
-    constexpr int kWindowHeight = 624;   // logical pixels of controls below the banner
+#if GAME_FR
+    constexpr int kCharacterRow = 64;    // Fracture's Character group (Jet's colours)
+#else
+    constexpr int kCharacterRow = 0;
+#endif
+    constexpr int kWindowHeight = 560 + kCharacterRow;   // logical pixels of controls below the banner
 
     HWND Make(const wchar_t* cls, const wchar_t* text, DWORD style, int x, int y, int w, int h, int id)
     {
@@ -1500,15 +1505,16 @@ namespace
 #endif
 
         // Help
-        Group(L"Help", 10, 498, 670, 76);
-        Make(L"BUTTON", L"Check for updates", BS_PUSHBUTTON | WS_TABSTOP, 22, 518, 150, 26, kCheckUpdates);
-        Make(L"BUTTON", L"Report a bug...", BS_PUSHBUTTON | WS_TABSTOP, 186, 518, 150, 26, kReportBug);
-        Make(L"BUTTON", L"Controller test...", BS_PUSHBUTTON | WS_TABSTOP, 350, 518, 150, 26, kPadTest);
-        Make(L"BUTTON", L"Achievements...", BS_PUSHBUTTON | WS_TABSTOP, 514, 518, 150, 26, kAchievements);
-        jwsh::theme::SetDim(Make(L"STATIC", L"", SS_LEFT, 22, 550, 640, 18, kUpdateText));
+        constexpr int dy = kCharacterRow;   // everything below moves up when there's no Character group
+        Group(L"Help", 10, 434 + dy, 670, 76);
+        Make(L"BUTTON", L"Check for updates", BS_PUSHBUTTON | WS_TABSTOP, 22, 454 + dy, 150, 26, kCheckUpdates);
+        Make(L"BUTTON", L"Report a bug...", BS_PUSHBUTTON | WS_TABSTOP, 186, 454 + dy, 150, 26, kReportBug);
+        Make(L"BUTTON", L"Controller test...", BS_PUSHBUTTON | WS_TABSTOP, 350, 454 + dy, 150, 26, kPadTest);
+        Make(L"BUTTON", L"Achievements...", BS_PUSHBUTTON | WS_TABSTOP, 514, 454 + dy, 150, 26, kAchievements);
+        jwsh::theme::SetDim(Make(L"STATIC", L"", SS_LEFT, 22, 486 + dy, 640, 18, kUpdateText));
 
-        jwsh::theme::SetDim(Make(L"STATIC", L"", SS_LEFT | SS_PATHELLIPSIS, 12, 588, 540, 18, kStatus));
-        jwsh::theme::SetPrimary(Make(L"BUTTON", L"PLAY", BS_DEFPUSHBUTTON | WS_TABSTOP, 570, 580, 110, 36, kPlay));
+        jwsh::theme::SetDim(Make(L"STATIC", L"", SS_LEFT | SS_PATHELLIPSIS, 12, 524 + dy, 540, 18, kStatus));
+        jwsh::theme::SetPrimary(Make(L"BUTTON", L"PLAY", BS_DEFPUSHBUTTON | WS_TABSTOP, 570, 516 + dy, 110, 36, kPlay));
         UpdateStatus();
     }
 

@@ -175,6 +175,12 @@ if(WIN32)
     set_target_properties(StrangleholdLauncher PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/runtime)
     target_compile_definitions(StrangleholdLauncher PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN)
     target_include_directories(StrangleholdLauncher PRIVATE ${JWSH_VERSION_INCLUDE} ${CMAKE_SOURCE_DIR}/runtime/src)
+    # The launcher's banner (the project's own art, not the game's) goes next to it, if there is one.
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher_banner.jpg)
+    add_custom_command(TARGET StrangleholdLauncher POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher_banner.jpg
+                $<TARGET_FILE_DIR:StrangleholdLauncher>/launcher_banner.jpg)
+    endif()
     target_link_libraries(StrangleholdLauncher PRIVATE comctl32 comdlg32 shell32 winhttp advapi32 winmm ole32 windowscodecs uuid dxgi)
     # Icon: launcher/game.ico, or your own launcher/launcher.ico (not in git) instead.
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher.ico)
