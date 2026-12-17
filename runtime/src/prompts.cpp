@@ -263,6 +263,63 @@ namespace jwsh::prompts
     void WorldTextureSeen(uint32_t phys, uint8_t* data, uint32_t format, uint32_t w, uint32_t h, bool tiled,
                           uint32_t endian, uint32_t pitch)
     {
+#if GAME_JWSH
+        // Finding the button icons: JWSH_DUMP_UI_TEXTURES=<folder> writes each
+        // small DXT1 / DXT5 texture a draw reads, once, as a .tga named by its
+        // address, size and a hash of its blocks.
+        static const char* s_dumpDir = std::getenv("JWSH_DUMP_UI_TEXTURES");
+        if (s_dumpDir && tiled && w <= 512 && h <= 512 && w % 4 == 0 && h % 4 == 0 && (format == 18 || format == 20))
+        {
+            using namespace jwsh::prompt_art;
+            unsigned bpbLog2 = format == 18 ? 3 : 4;
+            uint32_t bs = 1u << bpbLog2, bw = w / 4, bh = h / 4;
+            std::vector<uint8_t> lin(size_t(bw) * bh * bs);
+            for (uint32_t y = 0; y < bh; y++)
+                for (uint32_t x = 0; x < bw; x++)
+                {
+                    const uint8_t* s = data + Tiled2D(x, y, pitch, bpbLog2);
+                    uint8_t* d = &lin[(y * bw + x) * bs];
+                    for (uint32_t i = 0; i < bs; i += 2)
+                    {
+                        d[i] = endian == 1 ? s[i + 1] : s[i];
+                        d[i + 1] = endian == 1 ? s[i] : s[i + 1];
+                    }
+                }
+            uint64_t hash = 0xcbf29ce484222325ull;
+            for (uint8_t b : lin)
+                hash = (hash ^ b) * 0x100000001b3ull;
+            static std::mutex s_dumpLock;
+            static std::unordered_map<uint64_t, bool> s_dumped;
+            std::lock_guard lock(s_dumpLock);
+            if (!s_dumped[hash])
+            {
+                s_dumped[hash] = true;
+                std::vector<Rgba> px(size_t(w) * h);
+                if (format == 18)
+                    DecodeDxt1(lin.data(), int(w), int(h), px.data());
+                else
+                    DecodeDxt5(lin.data(), int(w), int(h), px.data());
+                char name[512];
+                std::snprintf(name, sizeof(name), "%s/%08X_%ux%u_%s_%016llX.tga", s_dumpDir, phys, w, h,
+                              format == 18 ? "dxt1" : "dxt5", (unsigned long long)hash);
+                if (FILE* f = std::fopen(name, "wb"))
+                {
+                    uint8_t hdr[18] = { 0, 0, 2 };
+                    hdr[12] = uint8_t(w); hdr[13] = uint8_t(w >> 8);
+                    hdr[14] = uint8_t(h); hdr[15] = uint8_t(h >> 8);
+                    hdr[16] = 32; hdr[17] = 0x28;   // top-left origin, 8 alpha bits
+                    std::fwrite(hdr, 1, 18, f);
+                    for (auto& p : px)
+                    {
+                        uint8_t bgra[4] = { p.b, p.g, p.r, p.a };
+                        std::fwrite(bgra, 1, 4, f);
+                    }
+                    std::fclose(f);
+                }
+            }
+        }
+        return;
+#endif
 #if !GAME_WET
         return;   // WET's in-world button discs; Conan's come from the HUD sheets
 #endif

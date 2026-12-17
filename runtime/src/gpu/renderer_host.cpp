@@ -81,6 +81,9 @@ namespace jwsh::renderer_host
         // Jet Brody's armour colours (matched by content).
         jwsh::outfit::TextureSeen(phys, data, format, baseSize, endian, mipPhys, mipData, mipSize);
 #endif
+#if GAME_JWSH
+        jwsh::prompts::WorldTextureSeen(phys, data, format, w, h, tiled, endian, pitch);   // JWSH_DUMP_UI_TEXTURES
+#endif
 #if GAME_WET
         // WET's in-world button prompts and Rubi's textures (matched by content).
         jwsh::prompts::WorldTextureSeen(phys, data, format, w, h, tiled, endian, pitch);
