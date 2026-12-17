@@ -1077,7 +1077,7 @@ namespace
                 if (RowCombo("Language", &pick, kNames, 6, "Text and speech. Takes effect at the next start."))
                     jwsh::options::SetLanguage(kIds[pick]);
             }
-#if !GAME_FNC
+#if !(GAME_FNC || GAME_JWSH)   // Stranglehold: not hooked up yet
             {
                 static const char* kNames[] = { "Automatic", "Xbox", "PlayStation", "Keyboard / mouse" };
                 int pick = jwsh::options::ButtonPrompts();
@@ -1421,9 +1421,11 @@ namespace
                     Note(text);
                 }
             }
+#if !GAME_JWSH
             bool videoMode = jwsh::options::VideoMode();
             if (RowCheck("Videos at 30 FPS", &videoMode, "Avoids flicker in the game's videos."))
                 jwsh::options::SetVideoMode(videoMode);
+#endif
 #if GAME_WET
             bool cutsceneFps = jwsh::options::CutsceneFps30();
             if (RowCheck("Cutscenes at 30 FPS", &cutsceneFps, "In-game cutscenes as on the console, which keeps speech in sync."))
@@ -1606,8 +1608,26 @@ namespace
             ImGui::AlignTextToFramePadding();
             ImGui::TextDisabled("Saved automatically  \xC2\xB7  F1 or Back + Start closes  \xC2\xB7  LB / RB: tabs");
             ImGui::SameLine();
+            if (ImGui::SmallButton("Reset to defaults"))
+                ImGui::OpenPopup("Reset all options?");
+            ImGui::SameLine();
             if (ImGui::SmallButton("Handheld preset"))
                 ImGui::OpenPopup("Use the handheld preset?");
+            if (ImGui::BeginPopupModal("Reset all options?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                ImGui::TextUnformatted("Every option goes back to its default.");
+                ImGui::TextDisabled("Kept: key bindings, window and display, resolution, anti-aliasing and filter.");
+                ImGui::Spacing();
+                if (ImGui::Button("Reset"))
+                {
+                    jwsh::options::ResetDefaults();
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Cancel"))
+                    ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
             if (ImGui::BeginPopupModal("Use the handheld preset?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
             {
                 ImGui::TextUnformatted("For handheld PCs (Ryzen Z1 Extreme and similar):");

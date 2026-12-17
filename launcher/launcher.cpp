@@ -557,7 +557,9 @@ namespace
         s_ini.Set("gamma", Pos(kGamma));
         s_ini.Set("saturation", Pos(kSaturation));
         s_ini.Set("field_of_view", Pos(kFov));
+#if !GAME_JWSH
         s_ini.Set("button_prompts", Selected(kPrompts));
+#endif
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
         s_ini.Set("vibration", Checked(kVibration));
         s_ini.Set("shader_cache", Checked(kShaderCache));
@@ -1425,7 +1427,9 @@ namespace
               clampIni("resolution_scale", 1, 1, 3) - 1);
         Check(kFullscreen, L"Fullscreen", 22, 90, ini.Get("fullscreen", 0) != 0, 140);
         Check(kShowFps, L"Show FPS counter", 170, 90, ini.Get("show_fps", 0) != 0, 160);
+#if !GAME_JWSH   // Stranglehold: videos always at 30 FPS (no option)
         Check(kVideoMode, L"Videos at 30 FPS", 22, 114, ini.Get("video_mode", 1) != 0, 140);
+#endif
         Check(kSkipIntro, L"Skip intro movies", 170, 114, ini.Get("skip_intro", 1) != 0, 160);
         {
             static const int kLanguageIds[] = { 0, 1, 3, 4, 5, 6 };
@@ -1465,9 +1469,11 @@ namespace
         Make(L"BUTTON", L"Key / mouse...", BS_PUSHBUTTON | WS_TABSTOP, 216, 260, 110, 26, kKeyboard);
         Label(L"Field of view", 22, 294);
         Slider(kFov, kFovValue, 136, 292, 150, 50, 110, clampIni("field_of_view", GAME_JWSH ? 90 : 52, 50, 110), L"\u00B0");
+#if !GAME_JWSH   // Stranglehold: button prompts not hooked up yet
         Label(L"Button prompts", 22, 324);
         Combo(kPrompts, 136, 322, 190, { L"Automatic (your device)", L"Xbox", L"PlayStation", L"Keyboard / mouse" },
               clampIni("button_prompts", 0, 0, 3));
+#endif
 
         // Other
         Group(L"Other", 350, 186, 330, 168);

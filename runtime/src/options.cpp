@@ -18,6 +18,7 @@
 #include <cstring>
 #include <mutex>
 #include <string>
+#include <vector>
 
 namespace jwsh::options
 {
@@ -172,166 +173,241 @@ namespace jwsh::options
         }
     }
 
+    static void WriteTo(FILE* f)
+    {
+        std::fprintf(f, "# Stranglehold Recomp options (F1 in game opens the settings overlay)\n");
+        std::fprintf(f, "# fps: 30 (the game's own) up to 360, or 0 = match the monitor's refresh rate - F6 cycles in game\n");
+        std::fprintf(f, "fps = %d\n", s_fps.load());
+        std::fprintf(f, "# resolution_scale: 1 = 720p (the game's own), 2 = 1440p, 3 = 2160p (4K); needs a restart\n");
+        std::fprintf(f, "resolution_scale = %d\n", s_scale);
+        std::fprintf(f, "# antialiasing: 0 = off, 1 = FXAA, 2 = FXAA extreme, 3 = SMAA (sharper, best with Direct3D 12)\n");
+        std::fprintf(f, "antialiasing = %d\n", s_aa.load());
+        std::fprintf(f, "# filter (scaling to the window): 0 = bilinear, 1 = AMD CAS sharpening, 2 = AMD FSR, 3 = NVIDIA Image Scaling (D3D12)\n");
+        std::fprintf(f, "filter = %d\n", s_filter.load());
+        std::fprintf(f, "# sharpness (NVIDIA Image Scaling): 0 to 100\n");
+        std::fprintf(f, "sharpness = %d\n", s_sharpness.load());
+#if !(GAME_FNC || GAME_DS || GAME_FR || GAME_JWSH)
+        std::fprintf(f, "# adaptive_watch: 1 = skip write traps on memory the game rewrites every frame (faster), 0 = trap every write\n");
+        std::fprintf(f, "adaptive_watch = %d\n", s_adaptiveWatch.load());
+#endif
+#if GAME_WET
+        std::fprintf(f, "# refresh_gpu_memory: 1 = upload buffers to the GPU again every frame (testing graphics glitches; slower)\n");
+        std::fprintf(f, "refresh_gpu_memory = %d\n", s_refreshGpuMemory.load());
+#endif
+#if GAME_WET
+        std::fprintf(f, "# gpu_wait: 1 = the render thread sleeps while waiting for the GPU (less CPU), 0 = spins like the console\n");
+        std::fprintf(f, "gpu_wait = %d\n", s_gpuWait.load());
+#endif
+#if GAME_WET
+        std::fprintf(f, "# rov: 1 = emulate the console's EDRAM with rasterizer-ordered views (no render target copies; may be faster or slower), 0 = render targets; needs a restart\n");
+        std::fprintf(f, "rov = %d\n", s_rov.load());
+#endif
+        std::fprintf(f, "# vibration: controller rumble on (1) or off (0)\n");
+        std::fprintf(f, "vibration = %d\n", s_vibration.load());
+        std::fprintf(f, "god_mode = %d\n", s_godMode.load());
+        std::fprintf(f, "infinite_ammo = %d\n", s_infiniteAmmo.load());
+#if GAME_FR
+        std::fprintf(f, "# field_of_view: horizontal field of view in degrees, 50-110 (%d = the game's own)\n", GAME_JWSH ? 90 : 52);
+        std::fprintf(f, "field_of_view = %d\n", s_cameraFov.load());
+#else
+        std::fprintf(f, "camera_fov = %d\n", s_cameraFov.load());
+#endif
+        std::fprintf(f, "# effects_30fps: 1 = above 30 FPS, update particle effects (sparks, glaive hits) 30 times a second, as the game expects\n");
+        std::fprintf(f, "effects_30fps = %d\n", s_effects30.load());
+        std::fprintf(f, "# achievement_popups: show \"Achievement unlocked\" pop-ups (1) or not (0)\n");
+        std::fprintf(f, "achievement_popups = %d\n", s_achievementPopups.load());
+        std::fprintf(f, "# video_mode: 1 = while a video plays, run at 30 FPS with the slower thread wake-ups (avoids video flicker)\n");
+        std::fprintf(f, "video_mode = %d\n", s_videoMode.load());
+#if GAME_WET
+        std::fprintf(f, "# cutscene_30fps: 1 = in-game cutscenes run at 30 FPS, as on the console (keeps speech in sync)\n");
+        std::fprintf(f, "cutscene_30fps = %d\n", s_cutsceneFps.load());
+#endif
+        std::fprintf(f, "# brightness: -50 to 50 (0 = as the game has it); contrast and gamma 50-150, saturation (colour) 0-200: percent, 100 = as the game has it (the middle of each slider)\n");
+        std::fprintf(f, "brightness = %d\n", s_brightness.load());
+        std::fprintf(f, "contrast = %d\n", s_contrast.load());
+        std::fprintf(f, "gamma = %d\n", s_gamma.load());
+        std::fprintf(f, "saturation = %d\n", s_saturation.load());
+#if GAME_WET
+        std::fprintf(f, "# film_grain: the game's film grain, 0 (off) to 100 (as designed)\n");
+        std::fprintf(f, "film_grain = %d\n", s_filmGrain.load());
+#endif
+#if GAME_WET
+        std::fprintf(f, "# fov: horizontal field of view in degrees at 16:9, 60-130 (90 = the game's own)\n");
+        std::fprintf(f, "fov = %d\n", s_fov.load());
+#endif
+#if GAME_WET || GAME_DS || GAME_FR
+        std::fprintf(f, "# widescreen: 1 = fill wider screens and windows (21:9, 32:9) instead of 16:9 with bars\n");
+        std::fprintf(f, "widescreen = %d\n", s_widescreen.load());
+#endif
+#if GAME_WET || GAME_DS || GAME_FR
+        std::fprintf(f, "# widescreen_hud: 1 = keep the HUD and menus 16:9 in the middle of a wider screen, 0 = stretch them\n");
+        std::fprintf(f, "widescreen_hud = %d\n", s_widescreenHud.load());
+#endif
+#if GAME_WET
+        std::fprintf(f, "# hide_borders: 1 = don't draw the dark frame at the screen edges (vignette / cinematic borders)\n");
+        std::fprintf(f, "hide_borders = %d\n", s_hideBorders.load());
+#endif
+        std::fprintf(f, "# vsync: 1 = never tear (frames wait for the screen's refresh); 0 = present at once (best with G-Sync / FreeSync); restart\n");
+        std::fprintf(f, "vsync = %d\n", s_vsync.load());
+#if !GAME_FNC
+        std::fprintf(f, "# button_prompts: 0 = automatic (keyboard / mouse with no controller at startup, PlayStation symbols with a PlayStation controller, else Xbox), 1 = Xbox, 2 = PlayStation, 3 = keyboard / mouse\n");
+        std::fprintf(f, "button_prompts = %d\n", s_buttonPrompts.load());
+#endif
+        std::fprintf(f, "# mouse_aim: 1 = the mouse turns the camera / aims (right stick) while the game window is active\n");
+        std::fprintf(f, "mouse_aim = %d\n", s_mouseAim.load());
+        std::fprintf(f, "# mouse_sensitivity: 1-200; mouse_invert_y: 1 = up/down inverted\n");
+        std::fprintf(f, "mouse_sensitivity = %d\n", s_mouseSens.load());
+        std::fprintf(f, "mouse_invert_y = %d\n", s_mouseInvert.load());
+#if GAME_WET
+        std::fprintf(f, "# mouse_direct: 1 = the mouse turns the camera by how far it moves (no stick speed limit); 0 = the mouse acts as a stick\n");
+        std::fprintf(f, "mouse_direct = %d\n", s_mouseDirect.load());
+#endif
+#if GAME_WET || GAME_DS || GAME_FR
+        std::fprintf(f, "# mouse_native: 1 = the mouse turns the third-person camera directly (native mouse look); 0 = through the right stick\n");
+        std::fprintf(f, "mouse_native = %d\n", s_mouseNative.load());
+#endif
+#if GAME_WET
+        std::fprintf(f, "# outfit_colour: Rubi's top and trousers - 0 original, 1 red, 2 blue, 3 black, 4 white, 5 green, 6 purple, 7 pink\n");
+        std::fprintf(f, "outfit_colour = %d\n", s_outfit.load());
+#endif
+#if GAME_WET
+        std::fprintf(f, "# hair_colour: Rubi's hair - 0 original, 1 blonde, 2 platinum, 3 red, 4 pink, 5 blue, 6 purple, 7 green, 8 brown\n");
+        std::fprintf(f, "hair_colour = %d\n", s_hair.load());
+#endif
+#if GAME_FR
+        std::fprintf(f, "# suit_colour: Jet Brody's red armour panels - 0 original, 1 red, 2 blue, 3 black, 4 white, 5 green, 6 purple, 7 pink, 8 fire\n");
+        std::fprintf(f, "suit_colour = %d\n", s_outfit.load());
+        std::fprintf(f, "# plate_shade: his grey armour plates - 0 original, 1 darker, 2 lighter\n");
+        std::fprintf(f, "plate_shade = %d\n", s_hair.load());
+        std::fprintf(f, "# skin_colour: Jet's skin - 0 original, 1 pale, 2 tan, 3 brown, 4 dark, 5 alien green, 6 alien blue, 7 alien grey, 8 alien purple, 9 alien red, 10 gold, 11 inferno\n");
+        std::fprintf(f, "skin_colour = %d\n", s_skin.load());
+#endif
+        std::fprintf(f, "# skip_intro: 1 = straight to the title screen (no logo / legal movies at startup)\n");
+        std::fprintf(f, "skip_intro = %d\n", s_skipIntro.load());
+        std::fprintf(f, "# anisotropic_filtering: 1 = 16x (sharper floors and walls at an angle), 0 = as the game sets it\n");
+        std::fprintf(f, "anisotropic_filtering = %d\n", s_aniso.load());
+        std::fprintf(f, "# save_backups: 1 = copy the saves to game\\hdd\\save-backups at each start (the last 10 are kept)\n");
+        std::fprintf(f, "save_backups = %d\n", s_autoBackup.load());
+        std::fprintf(f, "# mouse buttons: A B X Y LB RB LT RT LTHUMB RTHUMB START BACK UP DOWN LEFT RIGHT or NONE\n");
+        for (int i = 0; i < 5; i++)
+            std::fprintf(f, "%s = %s\n", kMouseKeys[i], s_mouseBind[i].c_str());
+        std::fprintf(f, "# keyboard: key_<action> = KEY or KEY, KEY or NONE. Keys: A-Z 0-9 SPACE ENTER ESC BACKSPACE TAB LSHIFT RSHIFT\n"
+                        "# LCTRL RCTRL LALT RALT CAPSLOCK UP DOWN LEFT RIGHT INSERT DELETE HOME END PAGEUP PAGEDOWN NUM0-NUM9\n"
+                        "# F2-F5 F12 MINUS EQUALS LBRACKET RBRACKET SEMICOLON APOSTROPHE COMMA PERIOD SLASH BACKSLASH GRAVE\n");
+        {
+            std::lock_guard lock(s_keyLock);
+            for (int i = 0; i < keybinds::kActionCount; i++)
+                std::fprintf(f, "key_%s = %s\n", keybinds::kActions[i].id, s_keyBind[i].c_str());
+        }
+        std::fprintf(f, "# shader_cache: 1 = save compiled shaders and rebuild them at startup (no stutter the second time), 0 = off (restart)\n");
+        std::fprintf(f, "shader_cache = %d\n", s_shaderCache.load());
+        std::fprintf(f, "# async_shaders: 1 = don't wait for new shaders (an object may appear a frame or two late instead of a stutter), 0 = wait\n");
+        std::fprintf(f, "async_shaders = %d\n", s_asyncShaders.load());
+#if GAME_WET
+        std::fprintf(f, "# motion_blur, depth_of_field, camera_shake: the game's effects (1 = on, as designed; 0 = off, also a little faster)\n");
+        std::fprintf(f, "motion_blur = %d\ndepth_of_field = %d\ncamera_shake = %d\n", s_motionBlur.load(), s_depthOfField.load(),
+                     s_cameraShake.load());
+#endif
+        std::fprintf(f, "# language: 0 = Windows' language if the game has it, else English; 1 = English, 3 = German, 4 = French, 5 = Spanish, 6 = Italian (text and speech; restart)\n");
+        std::fprintf(f, "language = %d\n", s_language.load());
+        std::fprintf(f, "# shader_preload: 1 = build every cached shader before the first frame (slower start, no pop-in); 0 = build them in the background while the game starts\n");
+        std::fprintf(f, "shader_preload = %d\n", s_shaderPreload.load());
+        {
+            std::lock_guard lock(s_monitorLock);
+            std::fprintf(f, "# monitor: the display the game opens on (as the launcher lists it, e.g. \\\\.\\DISPLAY2); empty = the main display\n");
+            std::fprintf(f, "monitor = %s\n", s_monitor.c_str());
+        }
+#if GAME_WET
+        {
+            std::lock_guard lock(s_monitorLock);
+            std::fprintf(f, "# music_mode: your own music instead of the game's - 0 = off, 1 = a song when the game's music plays, 2 = all the time\n");
+            std::fprintf(f, "music_mode = %d\n", s_musicMode.load());
+            std::fprintf(f, "# music_folder: where your songs are (MP3, M4A/AAC, FLAC, WAV, WMA); empty = the music folder next to the game\n");
+            std::fprintf(f, "music_folder = %s\n", s_musicFolder.c_str());
+            std::fprintf(f, "music_volume = %d\nmusic_shuffle = %d\n", s_musicVolume.load(), s_musicShuffle.load());
+        }
+#endif
+        std::fprintf(f, "fullscreen = %d\n", s_fullscreen.load());
+        std::fprintf(f, "show_fps = %d\n", s_showFps.load());
+    }
+
     void Save()
     {
         if (FILE* f = std::fopen(kFile, "w"))
         {
-            std::fprintf(f, "# Stranglehold Recomp options (F1 in game opens the settings overlay)\n");
-            std::fprintf(f, "# fps: 30 (the game's own) up to 360, or 0 = match the monitor's refresh rate - F6 cycles in game\n");
-            std::fprintf(f, "fps = %d\n", s_fps.load());
-            std::fprintf(f, "# resolution_scale: 1 = 720p (the game's own), 2 = 1440p, 3 = 2160p (4K); needs a restart\n");
-            std::fprintf(f, "resolution_scale = %d\n", s_scale);
-            std::fprintf(f, "# antialiasing: 0 = off, 1 = FXAA, 2 = FXAA extreme, 3 = SMAA (sharper, best with Direct3D 12)\n");
-            std::fprintf(f, "antialiasing = %d\n", s_aa.load());
-            std::fprintf(f, "# filter (scaling to the window): 0 = bilinear, 1 = AMD CAS sharpening, 2 = AMD FSR, 3 = NVIDIA Image Scaling (D3D12)\n");
-            std::fprintf(f, "filter = %d\n", s_filter.load());
-            std::fprintf(f, "# sharpness (NVIDIA Image Scaling): 0 to 100\n");
-            std::fprintf(f, "sharpness = %d\n", s_sharpness.load());
-#if !(GAME_FNC || GAME_DS || GAME_FR || GAME_JWSH)
-            std::fprintf(f, "# adaptive_watch: 1 = skip write traps on memory the game rewrites every frame (faster), 0 = trap every write\n");
-            std::fprintf(f, "adaptive_watch = %d\n", s_adaptiveWatch.load());
-#endif
-#if GAME_WET
-            std::fprintf(f, "# refresh_gpu_memory: 1 = upload buffers to the GPU again every frame (testing graphics glitches; slower)\n");
-            std::fprintf(f, "refresh_gpu_memory = %d\n", s_refreshGpuMemory.load());
-#endif
-#if GAME_WET
-            std::fprintf(f, "# gpu_wait: 1 = the render thread sleeps while waiting for the GPU (less CPU), 0 = spins like the console\n");
-            std::fprintf(f, "gpu_wait = %d\n", s_gpuWait.load());
-#endif
-#if GAME_WET
-            std::fprintf(f, "# rov: 1 = emulate the console's EDRAM with rasterizer-ordered views (no render target copies; may be faster or slower), 0 = render targets; needs a restart\n");
-            std::fprintf(f, "rov = %d\n", s_rov.load());
-#endif
-            std::fprintf(f, "# vibration: controller rumble on (1) or off (0)\n");
-            std::fprintf(f, "vibration = %d\n", s_vibration.load());
-            std::fprintf(f, "god_mode = %d\n", s_godMode.load());
-            std::fprintf(f, "infinite_ammo = %d\n", s_infiniteAmmo.load());
-#if GAME_FR
-            std::fprintf(f, "# field_of_view: horizontal field of view in degrees, 50-110 (%d = the game's own)\n", GAME_JWSH ? 90 : 52);
-            std::fprintf(f, "field_of_view = %d\n", s_cameraFov.load());
-#else
-            std::fprintf(f, "camera_fov = %d\n", s_cameraFov.load());
-#endif
-            std::fprintf(f, "# effects_30fps: 1 = above 30 FPS, update particle effects (sparks, glaive hits) 30 times a second, as the game expects\n");
-            std::fprintf(f, "effects_30fps = %d\n", s_effects30.load());
-            std::fprintf(f, "# achievement_popups: show \"Achievement unlocked\" pop-ups (1) or not (0)\n");
-            std::fprintf(f, "achievement_popups = %d\n", s_achievementPopups.load());
-            std::fprintf(f, "# video_mode: 1 = while a video plays, run at 30 FPS with the slower thread wake-ups (avoids video flicker)\n");
-            std::fprintf(f, "video_mode = %d\n", s_videoMode.load());
-#if GAME_WET
-            std::fprintf(f, "# cutscene_30fps: 1 = in-game cutscenes run at 30 FPS, as on the console (keeps speech in sync)\n");
-            std::fprintf(f, "cutscene_30fps = %d\n", s_cutsceneFps.load());
-#endif
-            std::fprintf(f, "# brightness: -50 to 50 (0 = as the game has it); contrast and gamma 50-150, saturation (colour) 0-200: percent, 100 = as the game has it (the middle of each slider)\n");
-            std::fprintf(f, "brightness = %d\n", s_brightness.load());
-            std::fprintf(f, "contrast = %d\n", s_contrast.load());
-            std::fprintf(f, "gamma = %d\n", s_gamma.load());
-            std::fprintf(f, "saturation = %d\n", s_saturation.load());
-#if GAME_WET
-            std::fprintf(f, "# film_grain: the game's film grain, 0 (off) to 100 (as designed)\n");
-            std::fprintf(f, "film_grain = %d\n", s_filmGrain.load());
-#endif
-#if GAME_WET
-            std::fprintf(f, "# fov: horizontal field of view in degrees at 16:9, 60-130 (90 = the game's own)\n");
-            std::fprintf(f, "fov = %d\n", s_fov.load());
-#endif
-#if GAME_WET || GAME_DS || GAME_FR
-            std::fprintf(f, "# widescreen: 1 = fill wider screens and windows (21:9, 32:9) instead of 16:9 with bars\n");
-            std::fprintf(f, "widescreen = %d\n", s_widescreen.load());
-#endif
-#if GAME_WET || GAME_DS || GAME_FR
-            std::fprintf(f, "# widescreen_hud: 1 = keep the HUD and menus 16:9 in the middle of a wider screen, 0 = stretch them\n");
-            std::fprintf(f, "widescreen_hud = %d\n", s_widescreenHud.load());
-#endif
-#if GAME_WET
-            std::fprintf(f, "# hide_borders: 1 = don't draw the dark frame at the screen edges (vignette / cinematic borders)\n");
-            std::fprintf(f, "hide_borders = %d\n", s_hideBorders.load());
-#endif
-            std::fprintf(f, "# vsync: 1 = never tear (frames wait for the screen's refresh); 0 = present at once (best with G-Sync / FreeSync); restart\n");
-            std::fprintf(f, "vsync = %d\n", s_vsync.load());
-#if !GAME_FNC
-            std::fprintf(f, "# button_prompts: 0 = automatic (keyboard / mouse with no controller at startup, PlayStation symbols with a PlayStation controller, else Xbox), 1 = Xbox, 2 = PlayStation, 3 = keyboard / mouse\n");
-            std::fprintf(f, "button_prompts = %d\n", s_buttonPrompts.load());
-#endif
-            std::fprintf(f, "# mouse_aim: 1 = the mouse turns the camera / aims (right stick) while the game window is active\n");
-            std::fprintf(f, "mouse_aim = %d\n", s_mouseAim.load());
-            std::fprintf(f, "# mouse_sensitivity: 1-200; mouse_invert_y: 1 = up/down inverted\n");
-            std::fprintf(f, "mouse_sensitivity = %d\n", s_mouseSens.load());
-            std::fprintf(f, "mouse_invert_y = %d\n", s_mouseInvert.load());
-#if GAME_WET
-            std::fprintf(f, "# mouse_direct: 1 = the mouse turns the camera by how far it moves (no stick speed limit); 0 = the mouse acts as a stick\n");
-            std::fprintf(f, "mouse_direct = %d\n", s_mouseDirect.load());
-#endif
-#if GAME_WET || GAME_DS || GAME_FR
-            std::fprintf(f, "# mouse_native: 1 = the mouse turns the third-person camera directly (native mouse look); 0 = through the right stick\n");
-            std::fprintf(f, "mouse_native = %d\n", s_mouseNative.load());
-#endif
-#if GAME_WET
-            std::fprintf(f, "# outfit_colour: Rubi's top and trousers - 0 original, 1 red, 2 blue, 3 black, 4 white, 5 green, 6 purple, 7 pink\n");
-            std::fprintf(f, "outfit_colour = %d\n", s_outfit.load());
-#endif
-#if GAME_WET
-            std::fprintf(f, "# hair_colour: Rubi's hair - 0 original, 1 blonde, 2 platinum, 3 red, 4 pink, 5 blue, 6 purple, 7 green, 8 brown\n");
-            std::fprintf(f, "hair_colour = %d\n", s_hair.load());
-#endif
-#if GAME_FR
-            std::fprintf(f, "# suit_colour: Jet Brody's red armour panels - 0 original, 1 red, 2 blue, 3 black, 4 white, 5 green, 6 purple, 7 pink, 8 fire\n");
-            std::fprintf(f, "suit_colour = %d\n", s_outfit.load());
-            std::fprintf(f, "# plate_shade: his grey armour plates - 0 original, 1 darker, 2 lighter\n");
-            std::fprintf(f, "plate_shade = %d\n", s_hair.load());
-            std::fprintf(f, "# skin_colour: Jet's skin - 0 original, 1 pale, 2 tan, 3 brown, 4 dark, 5 alien green, 6 alien blue, 7 alien grey, 8 alien purple, 9 alien red, 10 gold, 11 inferno\n");
-            std::fprintf(f, "skin_colour = %d\n", s_skin.load());
-#endif
-            std::fprintf(f, "# skip_intro: 1 = straight to the title screen (no logo / legal movies at startup)\n");
-            std::fprintf(f, "skip_intro = %d\n", s_skipIntro.load());
-            std::fprintf(f, "# anisotropic_filtering: 1 = 16x (sharper floors and walls at an angle), 0 = as the game sets it\n");
-            std::fprintf(f, "anisotropic_filtering = %d\n", s_aniso.load());
-            std::fprintf(f, "# save_backups: 1 = copy the saves to game\\hdd\\save-backups at each start (the last 10 are kept)\n");
-            std::fprintf(f, "save_backups = %d\n", s_autoBackup.load());
-            std::fprintf(f, "# mouse buttons: A B X Y LB RB LT RT LTHUMB RTHUMB START BACK UP DOWN LEFT RIGHT or NONE\n");
-            for (int i = 0; i < 5; i++)
-                std::fprintf(f, "%s = %s\n", kMouseKeys[i], s_mouseBind[i].c_str());
-            std::fprintf(f, "# keyboard: key_<action> = KEY or KEY, KEY or NONE. Keys: A-Z 0-9 SPACE ENTER ESC BACKSPACE TAB LSHIFT RSHIFT\n"
-                            "# LCTRL RCTRL LALT RALT CAPSLOCK UP DOWN LEFT RIGHT INSERT DELETE HOME END PAGEUP PAGEDOWN NUM0-NUM9\n"
-                            "# F2-F5 F12 MINUS EQUALS LBRACKET RBRACKET SEMICOLON APOSTROPHE COMMA PERIOD SLASH BACKSLASH GRAVE\n");
-            {
-                std::lock_guard lock(s_keyLock);
-                for (int i = 0; i < keybinds::kActionCount; i++)
-                    std::fprintf(f, "key_%s = %s\n", keybinds::kActions[i].id, s_keyBind[i].c_str());
-            }
-            std::fprintf(f, "# shader_cache: 1 = save compiled shaders and rebuild them at startup (no stutter the second time), 0 = off (restart)\n");
-            std::fprintf(f, "shader_cache = %d\n", s_shaderCache.load());
-            std::fprintf(f, "# async_shaders: 1 = don't wait for new shaders (an object may appear a frame or two late instead of a stutter), 0 = wait\n");
-            std::fprintf(f, "async_shaders = %d\n", s_asyncShaders.load());
-#if GAME_WET
-            std::fprintf(f, "# motion_blur, depth_of_field, camera_shake: the game's effects (1 = on, as designed; 0 = off, also a little faster)\n");
-            std::fprintf(f, "motion_blur = %d\ndepth_of_field = %d\ncamera_shake = %d\n", s_motionBlur.load(), s_depthOfField.load(),
-                         s_cameraShake.load());
-#endif
-            std::fprintf(f, "# language: 0 = Windows' language if the game has it, else English; 1 = English, 3 = German, 4 = French, 5 = Spanish, 6 = Italian (text and speech; restart)\n");
-            std::fprintf(f, "language = %d\n", s_language.load());
-            std::fprintf(f, "# shader_preload: 1 = build every cached shader before the first frame (slower start, no pop-in); 0 = build them in the background while the game starts\n");
-            std::fprintf(f, "shader_preload = %d\n", s_shaderPreload.load());
-            {
-                std::lock_guard lock(s_monitorLock);
-                std::fprintf(f, "# monitor: the display the game opens on (as the launcher lists it, e.g. \\\\.\\DISPLAY2); empty = the main display\n");
-                std::fprintf(f, "monitor = %s\n", s_monitor.c_str());
-            }
-#if GAME_WET
-            {
-                std::lock_guard lock(s_monitorLock);
-                std::fprintf(f, "# music_mode: your own music instead of the game's - 0 = off, 1 = a song when the game's music plays, 2 = all the time\n");
-                std::fprintf(f, "music_mode = %d\n", s_musicMode.load());
-                std::fprintf(f, "# music_folder: where your songs are (MP3, M4A/AAC, FLAC, WAV, WMA); empty = the music folder next to the game\n");
-                std::fprintf(f, "music_folder = %s\n", s_musicFolder.c_str());
-                std::fprintf(f, "music_volume = %d\nmusic_shuffle = %d\n", s_musicVolume.load(), s_musicShuffle.load());
-            }
-#endif
-            std::fprintf(f, "fullscreen = %d\n", s_fullscreen.load());
-            std::fprintf(f, "show_fps = %d\n", s_showFps.load());
+            WriteTo(f);
             std::fclose(f);
         }
+    }
+
+    namespace
+    {
+        std::string s_defaults;   // the options as written before stranglehold.ini is read
+
+        std::string WrittenText()
+        {
+            std::string text;
+            if (FILE* t = std::tmpfile())
+            {
+                WriteTo(t);
+                std::rewind(t);
+                char buf[1024];
+                size_t n;
+                while ((n = std::fread(buf, 1, sizeof(buf), t)) > 0)
+                    text.append(buf, n);
+                std::fclose(t);
+            }
+            return text;
+        }
+
+        std::vector<std::string> Lines(const std::string& text)
+        {
+            std::vector<std::string> out;
+            size_t at = 0;
+            while (at < text.size())
+            {
+                size_t nl = text.find('\n', at);
+                if (nl == std::string::npos)
+                    nl = text.size();
+                out.push_back(text.substr(at, nl - at));
+                at = nl + 1;
+            }
+            return out;
+        }
+    }
+
+    // F1 "Reset to defaults" (as NeverDead): every option back to its default, except
+    // key bindings, the window / display and the graphics card's resolution,
+    // anti-aliasing and filter (chosen for it at the first start).
+    void ResetDefaults()
+    {
+        if (s_defaults.empty())
+            return;
+        std::vector<std::string> def = Lines(s_defaults), cur = Lines(WrittenText());
+        if (def.size() != cur.size())
+        {
+            Log("Options: reset to defaults skipped (%zu / %zu lines)", def.size(), cur.size());
+            return;
+        }
+        static const char* kKeep[] = { "key_", "monitor", "music_folder", "fullscreen", "remember_window", "window_",
+                                       "resolution_scale", "antialiasing", "filter " , "filter=" };
+        std::string text;
+        for (size_t i = 0; i < def.size(); i++)
+        {
+            bool keep = false;
+            for (const char* k : kKeep)
+                keep |= cur[i].rfind(k, 0) == 0;
+            text += (keep ? cur[i] : def[i]) + "\n";
+        }
+        if (FILE* f = std::fopen(kFile, "w"))
+        {
+            std::fputs(text.c_str(), f);
+            std::fclose(f);
+        }
+        Load();
+        ApplyFps();
+        Save();
+        Log("Options: reset to defaults");
     }
 
     // Handheld PCs (Ryzen Z1 Extreme class: ROG Ally, Legion Go): 720p upscaled
@@ -355,6 +431,8 @@ namespace jwsh::options
 
     void Load()
     {
+        if (s_defaults.empty())
+            s_defaults = WrittenText();
         FILE* f = std::fopen(kFile, "r");
         if (!f)
         {
@@ -539,7 +617,7 @@ namespace jwsh::options
     int MonitorRefreshRate() { return MonitorHz(); }
     int ConfiguredFps() { return s_fps; }
     namespace { int CurrentFps() { return Fps(); } }
-    bool VideoMode() { return s_videoMode != 0; }
+    bool VideoMode() { return GAME_JWSH || s_videoMode != 0; }   // Stranglehold: always (no option), as NeverDead
     bool CutsceneFps30() { return s_cutsceneFps != 0; }
     void SetCutsceneFps30(bool v)
     {
