@@ -42,6 +42,13 @@ about 12 GB of free space.
 The launcher's **Check for updates** / **Update now** gets and builds new releases; your
 saves and settings stay.
 
+### Mouse aim
+
+With **Native mouse look** on (F1 overlay, on by default) the mouse turns the camera 1:1,
+like a PC game: no stick dead zone or acceleration. **Turn the game's aim assist off in its
+options when you play with the mouse**, or it will pull your aim away from where you point.
+Mouse sensitivity and invert Y are in the F1 overlay.
+
 ## Building by hand
 
 1. Install [Python 3](https://www.python.org/downloads/) (tick "Add python.exe to PATH"),
