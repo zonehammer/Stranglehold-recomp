@@ -145,6 +145,16 @@ namespace
     constexpr int kCharacterRow = 0;
 #endif
     constexpr int kFilterRow = GAME_FR ? 0 : 24;   // the screen filter row in Picture
+    // Screen filters offered (ids in stranglehold.ini / jwsh_colour.h; 6 Night Vision
+    // and 7 Bloodbath left out for Stranglehold).
+    constexpr int kFilterIds[] = { 0, 1, 2, 3, 4, 5, 8, 9 };
+    inline int FilterIndex(int id)
+    {
+        for (int i = 0; i < int(std::size(kFilterIds)); i++)
+            if (kFilterIds[i] == id)
+                return i;
+        return 0;
+    }
     constexpr int kWindowHeight = 560 + kCharacterRow + kFilterRow;   // logical pixels of controls below the banner
 
     HWND Make(const wchar_t* cls, const wchar_t* text, DWORD style, int x, int y, int w, int h, int id)
@@ -558,7 +568,7 @@ namespace
         s_ini.Set("gamma", Pos(kGamma));
         s_ini.Set("saturation", Pos(kSaturation));
 #if !GAME_FR
-        s_ini.Set("screen_filter", Selected(kScreenFilter));
+        s_ini.Set("screen_filter", kFilterIds[std::clamp(Selected(kScreenFilter), 0, int(std::size(kFilterIds)) - 1)]);
         s_ini.Set("screen_filter_strength", Pos(kFilterStrength));
 #endif
         s_ini.Set("field_of_view", Pos(kFov));
@@ -1473,7 +1483,8 @@ namespace
         Check(kVibration, L"Vibration", 22, 264, ini.Get("vibration", 1) != 0, 100);
         Make(L"BUTTON", L"Key / mouse...", BS_PUSHBUTTON | WS_TABSTOP, 216, 260, 110, 26, kKeyboard);
         Label(L"Field of view", 22, 294);
-        Slider(kFov, kFovValue, 136, 292, 150, 50, 110, clampIni("field_of_view", GAME_JWSH ? 90 : 52, 50, 110), L"\u00B0");
+        constexpr int kMaxFov = GAME_JWSH ? 130 : 110;
+        Slider(kFov, kFovValue, 136, 292, 150, 50, kMaxFov, clampIni("field_of_view", GAME_JWSH ? 90 : 52, 50, kMaxFov), L"\u00B0");
 #if !GAME_JWSH   // Stranglehold: button prompts not hooked up yet
         Label(L"Button prompts", 22, 324);
         Combo(kPrompts, 136, 322, 190, { L"Automatic (your device)", L"Xbox", L"PlayStation", L"Keyboard / mouse" },
@@ -1503,7 +1514,7 @@ namespace
 #if !GAME_FR
         // Screen filter: a look laid over the final picture (off by default), as NeverDead.
         Label(L"Filter", 22, 428, 72);
-        Combo(kScreenFilter, 96, 426, 236, { L"Off", L"Hong Kong Grit (film grain)", L"Tequila Time (drained, red kept)", L"Comic Ink", L"Old Reel (old film)", L"Arcade (CRT)", L"Night Vision", L"Bloodbath (red pulse)", L"Noir (black and white)", L"Vivid (rich colour)" }, clampIni("screen_filter", 0, 0, 9));
+        Combo(kScreenFilter, 96, 426, 236, { L"Off", L"Hong Kong Grit (film grain)", L"Tequila Time (drained, red kept)", L"Comic Ink", L"Old Reel (old film)", L"Arcade (CRT)", L"Noir (black and white)", L"Vivid (rich colour)" }, FilterIndex(clampIni("screen_filter", 0, 0, 9)));
         Label(L"Strength", 362, 428, 56);
         Slider(kFilterStrength, kFilterStrengthValue, 420, 426, 200, 0, 100, clampIni("screen_filter_strength", 100, 0, 100), L"%");
 #endif

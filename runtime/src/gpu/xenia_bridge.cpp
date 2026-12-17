@@ -1240,7 +1240,7 @@ namespace
 #else
                 Row("Field of view", "The game's camera field of view. 65 is the game's own.");
 #endif
-                ImGui::SliderInt("##camfov", &pick, 50, 110, "%d\xC2\xB0");
+                ImGui::SliderInt("##camfov", &pick, 50, GAME_JWSH ? 130 : 110, "%d\xC2\xB0");
                 if (pick != fov)
                     jwsh::options::SetCameraFov(pick);
             }
@@ -1323,10 +1323,17 @@ namespace
                 }
                 int sf = jwsh::options::ScreenFilter(), sfs = jwsh::options::ScreenFilterStrength();
                 int nsf = sf, nsfs = sfs;
+                // Ids as in jwsh_colour.h; 6 Night Vision and 7 Bloodbath left out.
+                static const int kFilterIds[] = { 0, 1, 2, 3, 4, 5, 8, 9 };
                 static const char* kFilters[] = { "Off", "Hong Kong Grit (film grain)", "Tequila Time (drained, red kept)",
-                                                  "Comic Ink", "Old Reel (old film)", "Arcade (CRT)", "Night Vision",
-                                                  "Bloodbath (red pulse)", "Noir (black and white)", "Vivid (rich colour)" };
-                RowCombo("Screen filter", &nsf, kFilters, 10, "A look laid over the final picture. The menus here are not affected.");
+                                                  "Comic Ink", "Old Reel (old film)", "Arcade (CRT)",
+                                                  "Noir (black and white)", "Vivid (rich colour)" };
+                int pickIndex = 0;
+                for (int i = 0; i < 8; i++)
+                    if (kFilterIds[i] == sf)
+                        pickIndex = i;
+                if (RowCombo("Screen filter", &pickIndex, kFilters, 8, "A look laid over the final picture. The menus here are not affected."))
+                    nsf = kFilterIds[std::clamp(pickIndex, 0, 7)];
                 if (nsf != 0)
                 {
                     Row("Filter strength");
