@@ -1240,7 +1240,7 @@ namespace
 #else
                 Row("Field of view", "The game's camera field of view. 65 is the game's own.");
 #endif
-                ImGui::SliderInt("##camfov", &pick, 50, GAME_JWSH ? 130 : 110, "%d\xC2\xB0");
+                ImGui::SliderInt("##camfov", &pick, 50, GAME_JWSH ? 160 : 110, "%d\xC2\xB0");
                 if (pick != fov)
                     jwsh::options::SetCameraFov(pick);
             }

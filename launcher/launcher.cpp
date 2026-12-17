@@ -1483,7 +1483,7 @@ namespace
         Check(kVibration, L"Vibration", 22, 264, ini.Get("vibration", 1) != 0, 100);
         Make(L"BUTTON", L"Key / mouse...", BS_PUSHBUTTON | WS_TABSTOP, 216, 260, 110, 26, kKeyboard);
         Label(L"Field of view", 22, 294);
-        constexpr int kMaxFov = GAME_JWSH ? 130 : 110;
+        constexpr int kMaxFov = GAME_JWSH ? 160 : 110;
         Slider(kFov, kFovValue, 136, 292, 150, 50, kMaxFov, clampIni("field_of_view", GAME_JWSH ? 90 : 52, 50, kMaxFov), L"\u00B0");
 #if !GAME_JWSH   // Stranglehold: button prompts not hooked up yet
         Label(L"Button prompts", 22, 324);

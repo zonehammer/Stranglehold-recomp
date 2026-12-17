@@ -68,31 +68,33 @@ PPC_FUNC(sub_82893978)
         std::this_thread::yield();
 }
 
-// Field of view. UE3's FPerspectiveMatrix(HalfFOV f1, Width f2, Height f3, MinZ f4)
-// (sub_82712F28) builds every camera projection; the game camera's come from
-// sub_82AA0400 (calls returning to 0x82AA0880 and 0x82AA0990). A scan of the
-// menus and the first level saw 90 degrees (horizontal) there, with the game's
-// own changes (aiming, cut-scenes) around it. Those projections get their
-// tan(HalfFOV) scaled by tan(fov / 2) / tan(45), so the game's own zoom stays
-// relative to the slider; at 90 nothing changes.
+// Field of view. The view setup (sub_82AA0400) asks the player's camera for its
+// horizontal FOV in degrees through sub_828E9CA8 (its only caller, returning to
+// 0x82AA05F0), then builds the projection (FPerspectiveMatrix, sub_82712F28) and
+// everything derived from it - the view frustum the renderer culls with, and the
+// level-of-detail scale - from that one value. Changing it there, rather than the
+// finished matrix, keeps culling and LOD in step with what's on screen. The
+// game's FOV (90 in play; aiming and cut-scenes change it) gets its tan(FOV / 2)
+// scaled by tan(slider / 2) / tan(45), so its own zoom stays relative; at 90
+// nothing changes. Menus without a player camera use a constant and aren't touched.
 #include <cmath>
-extern "C" void __imp__sub_82712F28(PPCContext& ctx, uint8_t* base);
-PPC_FUNC(sub_82712F28)
+extern "C" void __imp__sub_828E9CA8(PPCContext& ctx, uint8_t* base);
+PPC_FUNC(sub_828E9CA8)
 {
-    uint32_t lr = uint32_t(ctx.lr);
+    __imp__sub_828E9CA8(ctx, base);
     int fov = jwsh::options::CameraFov();
-    if ((lr == 0x82AA0880 || lr == 0x82AA0990) && fov != 90 && ctx.f1.f64 > 0 && ctx.f1.f64 < 1.55)
-    {
-        constexpr double kPi = 3.14159265358979;
-        double scale = std::tan(fov * kPi / 360.0);   // tan(45) is 1
-        double half = std::atan(std::tan(ctx.f1.f64) * scale);
-        static std::atomic<int> s_logged{ 0 };
-        static std::atomic<int> s_last{ 0 };
-        int key = int(ctx.f1.f64 * 100000) ^ (fov << 20);
-        if (s_last.exchange(key) != key && s_logged.fetch_add(1) < 20)
-            jwsh::Log("FOV: camera %.1f degrees widened to %.1f (slider %d)", ctx.f1.f64 * 360 / kPi, half * 360 / kPi, fov);
-        ctx.f1.f64 = half;
-    }
-    __imp__sub_82712F28(ctx, base);
+    if (uint32_t(ctx.lr) != 0x82AA05F0 || fov == 90 || !(ctx.f1.f64 > 1.0 && ctx.f1.f64 < 179.0))
+        return;
+    constexpr double kPi = 3.14159265358979;
+    double scale = std::tan(fov * kPi / 360.0);   // tan(45) is 1
+    double game = ctx.f1.f64;
+    double wide = std::atan(std::tan(game * kPi / 360.0) * scale) * 360.0 / kPi;
+    wide = std::min(wide, 175.0);
+    static std::atomic<int> s_logged{ 0 };
+    static std::atomic<int> s_last{ 0 };
+    int key = int(game * 1000) ^ (fov << 20);
+    if (s_last.exchange(key) != key && s_logged.fetch_add(1) < 20)
+        jwsh::Log("FOV: camera %.1f degrees widened to %.1f (slider %d)", game, wide, fov);
+    ctx.f1.f64 = double(float(wide));
 }
 #endif
