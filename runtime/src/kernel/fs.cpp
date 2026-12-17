@@ -12,6 +12,7 @@
 #include "../input.h"
 #include "../music.h"
 #include <atomic>
+#include <chrono>
 #include "kernel.h"
 #include "objects.h"
 #include "threads.h"
@@ -185,6 +186,15 @@ namespace
     std::atomic<int> s_openVideos{ 0 };
     // Movie files open (any format): the pause menu's quit hint stays off.
     std::atomic<int> s_openMovies{ 0 };
+    // Stranglehold opens every .bik at startup and keeps them open, so there a movie
+    // counts as playing while it is being read (VideoPoll, from the frame tick).
+    std::atomic<uint64_t> s_movieReadMs{ 0 };
+    uint64_t NowMs()
+    {
+        return uint64_t(std::chrono::duration_cast<std::chrono::milliseconds>(
+                            std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    constexpr uint64_t kMovieReadWindowMs = 1500;
 
     // Startup logo movies open now (input.cpp presses A through them with skip_intro).
     void IntroMovie(bool open)
@@ -198,7 +208,7 @@ namespace
     {
         if (!options::VideoMode())
             return;
-        if (s_openVideos.fetch_add(1) == 0)
+        if (s_openVideos.fetch_add(1) == 0 && !GAME_JWSH)
         {
             options::SetFpsOverride(30);
             SetBroadcastWake(true);
@@ -208,7 +218,7 @@ namespace
 
     void VideoFileClosed()
     {
-        if (s_openVideos.fetch_sub(1) == 1)
+        if (s_openVideos.fetch_sub(1) == 1 && !GAME_JWSH)
         {
             options::SetFpsOverride(0);
             SetBroadcastWake(false);
@@ -582,7 +592,27 @@ namespace
 
 namespace jwsh
 {
+#if GAME_JWSH
+    bool MoviePlaying() { return NowMs() - s_movieReadMs.load() < kMovieReadWindowMs; }
+
+    // Video mode follows a movie being read, not its file being open.
+    void VideoPoll()
+    {
+        static bool on = false;
+        bool want = options::VideoMode() && MoviePlaying();
+        if (want == on)
+            return;
+        on = want;
+        options::SetFpsOverride(want ? 30 : 0);
+        SetBroadcastWake(want);
+        if (want)
+            Log("Video mode on (a movie is playing): 30 FPS, broadcast wake-ups");
+        else
+            Log("Video mode off: back to %d FPS", options::Fps());
+    }
+#else
     bool MoviePlaying() { return s_openMovies.load() > 0; }
+#endif
 
     void InitFileSystem(const fs::path& gameDir, const fs::path& hddDir)
     {
@@ -708,6 +738,8 @@ GUEST_IMPORT(NtReadFile)
             keyprompts::PatchRead(f->hostPath.string(), f->position, buffer, uint32_t(got));
 #endif
         f->position += got;
+        if (f->movie && got)
+            s_movieReadMs = NowMs();
         music::GameRead(buffer, uint32_t(got), !f->music.empty());
     }
     uint32_t status = (got == 0 && length > 0) ? STATUS_END_OF_FILE : STATUS_SUCCESS;

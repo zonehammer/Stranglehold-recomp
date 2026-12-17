@@ -874,8 +874,15 @@ static void LogPacing(uint32_t (&gameBins)[64])
     Log("%s", line.c_str());
 }
 
+#if GAME_JWSH
+namespace jwsh { void VideoPoll(); }
+#endif
+
 static void NotePerformance()
 {
+#if GAME_JWSH
+    jwsh::VideoPoll();   // movies at 30 FPS while one plays (kernel/fs.cpp)
+#endif
 #if GAME_FR
     jwsh::prompts::OnFrame();   // button icons follow the input device
 #endif
