@@ -1,10 +1,13 @@
-// Stranglehold look for the launcher and Setup: charcoal stone with lava-orange
-// accents, after the game's cracked-earth title art and the app icon.
+// Stranglehold launcher look, "Teahouse Gold": black lacquer, dragon-gold headings,
+// checkboxes and sliders, and a lantern-red Play button, after the user's
+// "Bullet Symphony" icon art. The F1 menu uses the same palette
+// (runtime/src/gpu/xenia_bridge.cpp, ApplyStyle). Names below still say "lava" for
+// the accent colour (kept from the Fracture launcher this comes from).
 //
 // Plain Win32: dark title bar (DWM), colours for statics / combo lists through
 // WM_CTLCOLOR*, buttons, checkboxes and sliders drawn here through
 // NM_CUSTOMDRAW, combo boxes in Windows' own dark style, and a banner drawn
-// in code (stone, glowing cracks, the title) - nothing from the game.
+// in code (lacquer, gold cracks, the title) - nothing from the game.
 #pragma once
 
 #include <windows.h>
@@ -22,17 +25,18 @@
 
 namespace jwsh::theme
 {
-    constexpr COLORREF kBg = RGB(20, 18, 17);          // charcoal
-    constexpr COLORREF kPanel = RGB(31, 28, 26);       // a section's stone
-    constexpr COLORREF kEdge = RGB(66, 56, 50);        // borders, slider track
-    constexpr COLORREF kHover = RGB(44, 38, 34);
-    constexpr COLORREF kText = RGB(234, 226, 218);
-    constexpr COLORREF kDim = RGB(156, 144, 132);
-    constexpr COLORREF kDisabled = RGB(96, 88, 82);
-    constexpr COLORREF kLava = RGB(255, 108, 18);
-    constexpr COLORREF kLavaHot = RGB(255, 184, 72);
-    constexpr COLORREF kLavaDeep = RGB(168, 38, 4);
-    constexpr COLORREF kOnLava = RGB(24, 12, 6);       // text on an orange button
+    constexpr COLORREF kBg = RGB(14, 11, 10);          // black lacquer
+    constexpr COLORREF kPanel = RGB(28, 22, 19);       // a section's panel
+    constexpr COLORREF kEdge = RGB(86, 64, 34);        // borders, slider track (old gilt)
+    constexpr COLORREF kHover = RGB(44, 34, 27);
+    constexpr COLORREF kText = RGB(240, 232, 218);
+    constexpr COLORREF kDim = RGB(170, 154, 130);
+    constexpr COLORREF kDisabled = RGB(96, 86, 74);
+    constexpr COLORREF kLava = RGB(214, 164, 52);      // dragon gold (the accent)
+    constexpr COLORREF kLavaHot = RGB(246, 206, 110);  // polished gold, highlights
+    constexpr COLORREF kLavaDeep = RGB(128, 88, 18);   // dark gilt
+    constexpr COLORREF kOnLava = RGB(24, 16, 6);       // text and ticks on the accent colour
+    constexpr COLORREF kOnPrimary = RGB(255, 244, 236);  // text on the lantern-red Play button
 
     inline HBRUSH Brush(COLORREF c)
     {
@@ -254,8 +258,8 @@ namespace jwsh::theme
         FillRect(dc, &r, Brush(BackOf(button)));
         if (primary && !disabled)
         {
-            COLORREF top = down ? kLava : hot ? RGB(255, 206, 110) : kLavaHot;
-            COLORREF bottom = down ? kLavaDeep : hot ? RGB(232, 70, 8) : RGB(214, 58, 6);
+            COLORREF top = down ? RGB(120, 10, 8) : hot ? RGB(236, 52, 36) : RGB(200, 28, 20);
+            COLORREF bottom = down ? RGB(56, 4, 2) : hot ? RGB(146, 14, 10) : RGB(116, 8, 6);
             FillGradient(dc, r, top, bottom);
             Frame(dc, r, hot ? RGB(255, 226, 160) : RGB(120, 30, 0));
         }
@@ -270,7 +274,7 @@ namespace jwsh::theme
         HFONT font = HFONT(SendMessageW(button, WM_GETFONT, 0, 0));
         HGDIOBJ old = SelectObject(dc, primary ? BoldOf(font) : font);
         SetBkMode(dc, TRANSPARENT);
-        SetTextColor(dc, disabled ? kDisabled : primary ? kOnLava : kText);
+        SetTextColor(dc, disabled ? kDisabled : primary ? kOnPrimary : kText);
         RECT t = r;
         if (down)
             OffsetRect(&t, 0, 1);
@@ -564,9 +568,9 @@ namespace jwsh::theme
                 b[i] = float(v * 0.90);
             }
 
-        // Cracks: branching random walks out from the title, then lava in them.
+        // Cracks: branching random walks out from the title, gold in them.
         std::vector<float> core(r.size()), heat(r.size());
-        Rng rng{ 0x46524143u };   // "FRAC"
+        Rng rng{ 0x4A575348u };   // "JWSH"
         struct Walker { double x, y, angle, width; int steps; };
         std::vector<Walker> walkers;
         // They start around the title and run outwards, as if it broke the stone.
@@ -621,9 +625,9 @@ namespace jwsh::theme
             double c = core[i] * 0.85;
             // The stone darkens at the lip of a crack, then the glow and the molten core.
             double lip = std::min(1.0, heat[i] * 6.0) * (1 - c);
-            r[i] = float(r[i] * (1 - 0.45 * lip) + glow * 230 + c * 255);
-            g[i] = float(g[i] * (1 - 0.45 * lip) + glow * 78 + c * 175);
-            b[i] = float(b[i] * (1 - 0.45 * lip) + glow * 8 + c * 70);
+            r[i] = float(r[i] * (1 - 0.45 * lip) + glow * 170 + c * 240);
+            g[i] = float(g[i] * (1 - 0.45 * lip) + glow * 118 + c * 196);
+            b[i] = float(b[i] * (1 - 0.45 * lip) + glow * 24 + c * 96);
         }
 
         // Title.
@@ -633,7 +637,7 @@ namespace jwsh::theme
         int titleHeight = int(h * 0.50);
         int iconSize = icon ? int(h * 0.62) : 0;
         int titleX = w / 2 + iconSize / 3;
-        RECT box = TextMask(title, w, h, L"FRACTURE", kTitleFaces, titleHeight, FW_BOLD, int(5 * k), titleX,
+        RECT box = TextMask(title, w, h, L"STRANGLEHOLD", kTitleFaces, titleHeight, FW_BOLD, int(5 * k), titleX,
                             int(h * 0.12), true);
         std::vector<float> glow = title, edge = title;
         Blur(glow, w, h, std::max(3, int(10 * k)));
@@ -645,34 +649,33 @@ namespace jwsh::theme
                 size_t i = size_t(y) * w + x;
                 // Shadow / dark rim, then the outer glow.
                 double rim = std::clamp(edge[i] * 1.8 - title[i], 0.0, 1.0);
-                r[i] = float(r[i] * (1 - 0.7 * rim) + glow[i] * 190);
-                g[i] = float(g[i] * (1 - 0.7 * rim) + glow[i] * 62);
+                r[i] = float(r[i] * (1 - 0.7 * rim) + glow[i] * 170);
+                g[i] = float(g[i] * (1 - 0.7 * rim) + glow[i] * 110);
                 b[i] = float(b[i] * (1 - 0.7 * rim));
                 if (title[i] <= 0)
                     continue;
-                // Fill: white-hot at the top to deep red at the bottom, with a little grain.
+                // Fill: pale gold at the top to deep gilt at the bottom, with a little grain.
                 double t = std::clamp(double(y - top) / (bottom - top), 0.0, 1.0);
                 double grain = (Fbm(x / (6.0 * k), y / (6.0 * k), 31) - 0.5) * 22;
                 double fr, fg, fb;
                 if (t < 0.5)
                 {
                     double u = t / 0.5;
-                    fr = 255;
-                    fg = 228 - u * 118;
-                    fb = 150 - u * 135;
+                    fr = 255 - u * 20;
+                    fg = 236 - u * 60;
+                    fb = 170 - u * 110;
                 }
                 else
                 {
                     double u = (t - 0.5) / 0.5;
-                    fr = 255 - u * 85;
-                    fg = 110 - u * 78;
-                    fb = 15 - u * 10;
+                    fr = 235 - u * 95;
+                    fg = 176 - u * 86;
+                    fb = 60 - u * 44;
                 }
-                // Cracks run through the letters too.
                 // Cracks show faintly through the letters.
                 double crack = std::min(1.0, core[i] * 0.7 + heat[i] * 0.2);
-                fr = fr * (1 - 0.4 * crack) + 70 * crack;
-                fg = fg * (1 - 0.4 * crack) + 16 * crack;
+                fr = fr * (1 - 0.4 * crack) + 60 * crack;
+                fg = fg * (1 - 0.4 * crack) + 40 * crack;
                 fb = fb * (1 - 0.4 * crack);
                 double a = title[i];
                 r[i] = float(r[i] * (1 - a) + (fr + grain) * a);

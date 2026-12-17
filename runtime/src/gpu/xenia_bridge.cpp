@@ -516,7 +516,7 @@ namespace
                              ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
                                  ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoFocusOnAppearing |
                                  ImGuiWindowFlags_NoNav);
-                ImGui::TextColored(ImVec4(1.0f, 0.47f, 0.1f, 1.0f), "%.0f FPS", fps_);   // lava, as the launcher
+                ImGui::TextColored(ImVec4(0.84f, 0.64f, 0.2f, 1.0f), "%.0f FPS", fps_);   // gold, as the launcher
                 ImGui::End();
             }
 
@@ -573,8 +573,8 @@ namespace
             float alpha = float(std::min({ t / 0.3, (kPopupSeconds - t) / 0.5, 1.0 }));
             ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8 * scale);
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2 * scale);   // a lava edge (as the launcher)
-            ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1.0f, 0.42f, 0.07f, 0.9f));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2 * scale);   // a gold edge (as the launcher)
+            ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.84f, 0.64f, 0.2f, 0.9f));
             ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, 24 * scale), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
             ImGui::SetNextWindowBgAlpha(0.85f);
             ImGui::Begin("##achievement", nullptr,
@@ -868,17 +868,18 @@ namespace
             st.ItemInnerSpacing = ImVec2(6, 4);
             st.WindowTitleAlign = ImVec2(0.0f, 0.5f);
             ImVec4* c = st.Colors;
-            // The launcher's palette (launcher/theme.h): warm charcoal stone and lava.
+            // The launcher's palette (launcher/theme.h): Teahouse Gold - black lacquer and dragon gold.
             auto rgb = [](int r, int g, int b, float a = 1.0f) { return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a); };
-            const ImVec4 bg = rgb(20, 18, 17, 0.97f), panel = rgb(38, 34, 31), panelHi = rgb(54, 46, 41),
-                         accent = rgb(232, 88, 12), accentHi = rgb(255, 150, 52), text = rgb(234, 226, 218),
-                         dim = rgb(156, 144, 132);
+            const ImVec4 bg = rgb(14, 11, 10, 0.97f), panel = rgb(34, 27, 23), panelHi = rgb(52, 40, 31),
+                         accent = rgb(214, 164, 52), accentHi = rgb(246, 206, 110), text = rgb(240, 232, 218),
+                         dim = rgb(170, 154, 130),   // Teahouse Gold, as launcher/theme.h
+                         deep = rgb(140, 98, 22);    // dark gilt: light text stays readable on it
             c[ImGuiCol_Text] = text;
             c[ImGuiCol_TextDisabled] = dim;
             c[ImGuiCol_WindowBg] = bg;
             c[ImGuiCol_ChildBg] = ImVec4(0, 0, 0, 0);
-            c[ImGuiCol_PopupBg] = rgb(28, 25, 23, 0.98f);
-            c[ImGuiCol_Border] = rgb(66, 56, 50, 0.9f);
+            c[ImGuiCol_PopupBg] = rgb(24, 19, 16, 0.98f);
+            c[ImGuiCol_Border] = rgb(86, 64, 34, 0.9f);
             c[ImGuiCol_FrameBg] = panel;
             c[ImGuiCol_FrameBgHovered] = panelHi;
             c[ImGuiCol_FrameBgActive] = panelHi;
@@ -890,16 +891,16 @@ namespace
             c[ImGuiCol_SliderGrabActive] = accentHi;
             c[ImGuiCol_Button] = panel;
             c[ImGuiCol_ButtonHovered] = panelHi;
-            c[ImGuiCol_ButtonActive] = accent;
+            c[ImGuiCol_ButtonActive] = deep;
             c[ImGuiCol_Header] = panel;
             c[ImGuiCol_HeaderHovered] = panelHi;
-            c[ImGuiCol_HeaderActive] = accent;
-            c[ImGuiCol_Separator] = rgb(66, 56, 50);
+            c[ImGuiCol_HeaderActive] = deep;
+            c[ImGuiCol_Separator] = rgb(86, 64, 34);
             c[ImGuiCol_Tab] = ImVec4(0, 0, 0, 0);
             c[ImGuiCol_TabHovered] = panelHi;
-            c[ImGuiCol_TabActive] = accent;
+            c[ImGuiCol_TabActive] = deep;
             c[ImGuiCol_TabUnfocused] = ImVec4(0, 0, 0, 0);
-            c[ImGuiCol_TabUnfocusedActive] = accent;
+            c[ImGuiCol_TabUnfocusedActive] = deep;
             c[ImGuiCol_PlotHistogram] = accent;
             c[ImGuiCol_ScrollbarBg] = ImVec4(0, 0, 0, 0);
             c[ImGuiCol_ScrollbarGrab] = panel;
@@ -966,7 +967,7 @@ namespace
             ImGui::TableNextColumn();
             ImGui::TableNextColumn();
             ImGui::PushTextWrapPos(0);
-            ImGui::TextColored(ImVec4(1.0f, 0.66f, 0.3f, 1.0f), "%s", text);   // amber (launcher lava, lighter)
+            ImGui::TextColored(ImVec4(0.96f, 0.81f, 0.43f, 1.0f), "%s", text);   // polished gold (launcher accent, lighter)
             ImGui::PopTextWrapPos();
         }
 
@@ -1483,11 +1484,11 @@ namespace
                 return;
             }
             {
-                // Header: the title in bold lava, the version beside it, a close
-                // button, and a lava rule under it (as the launcher's banner edge).
+                // Header: the title in bold gold, the version beside it, a close
+                // button, and a gold rule under it (as the launcher's banner edge).
                 ImGui::PushFont(s_fontBold ? s_fontBold : ImGui::GetFont());
                 ImGui::SetWindowFontScale(1.3f);
-                ImGui::TextColored(ImVec4(1.0f, 0.47f, 0.1f, 1.0f), "FRACTURE");
+                ImGui::TextColored(ImVec4(0.84f, 0.64f, 0.2f, 1.0f), "STRANGLEHOLD");
                 ImGui::SameLine(0, em * 0.4f);
                 ImGui::TextColored(ImVec4(0.92f, 0.89f, 0.85f, 1.0f), "RECOMPILED");
                 ImGui::SetWindowFontScale(1.0f);
@@ -1504,8 +1505,8 @@ namespace
                 ImVec2 a = ImGui::GetCursorScreenPos();
                 float w = ImGui::GetContentRegionAvail().x;
                 ImDrawList* dl = ImGui::GetWindowDrawList();
-                dl->AddRectFilledMultiColor(a, ImVec2(a.x + w, a.y + 2 * scale), IM_COL32(255, 108, 18, 255),
-                                            IM_COL32(168, 38, 4, 40), IM_COL32(168, 38, 4, 40), IM_COL32(255, 108, 18, 255));
+                dl->AddRectFilledMultiColor(a, ImVec2(a.x + w, a.y + 2 * scale), IM_COL32(214, 164, 52, 255),
+                                            IM_COL32(128, 88, 18, 40), IM_COL32(128, 88, 18, 40), IM_COL32(214, 164, 52, 255));
                 ImGui::Dummy(ImVec2(w, 4 * scale));
             }
             if (ImGui::BeginTabBar("tabs", ImGuiTabBarFlags_FittingPolicyResizeDown))
