@@ -49,8 +49,25 @@ startup notifications (xam.cpp).
 
 ## 4. State
 
-Phase 1 (repo) and phase 2 (extract and unpack) done. Next: phase 3 (XenonAnalyse, helper
-addresses, `config/JWSH_config.toml`, recompile with the fallthrough fix).
+Phases 1-3 done (repo, extract and unpack, recompile). Next: phase 4 (stubs, runtime, first boot).
+
+Recompiler config (config/):
+- Register helpers (unique pattern matches): savegprlr 0x82CB31B0, restgprlr 0x82CB3200,
+  savefpr 0x82CB49E0, restfpr 0x82CB4A2C, savevmx 0x82CB8EA0 / 0x82CB8F34 (64),
+  restvmx 0x82CB9138 / 0x82CB91CC (64).
+- setjmp 0x82CB6E90 (7 callers), longjmp 0x82CB6A10 (18 callers; restores from r7). Saves
+  r1, lr, cr, r13-r31, f14-f31; no vector registers.
+- Switch tables: 976 from XenonAnalyse, 0 more from find_jump_tables.py, 2 from
+  find_inline_tables.py. 353 functions widened by fix_switch_bounds.py (4 passes).
+- Result: 595 generated files, no `// ERROR` lines, no unknown instructions, no traps,
+  135 "falls through" tail calls. All files pass a clang syntax check.
+
+XenonRecomp patch changes for Stranglehold (patches/xenonrecomp-jwsh.patch):
+- **Hang fix:** the gap walk in Recompiler::Analyse landed at 0x8279D8B8, inside .pdata
+  function 0x8279CC58..0x8279DD2C, and Function::Analyze from there never finished (25 min,
+  45 GB). Gaps that start inside a .pdata function now skip to its end (159 skipped, logged
+  to stderr); a gap analysed as empty skips one instruction. A recompile now takes 30 s.
+- vpkuhus / vpkuhus128 (25 uses), as vpkuwus one size down.
 `tools/prepare_game.py` and the save paths use title ID 4D5707D2.
 
 ## 5. Rules from the user

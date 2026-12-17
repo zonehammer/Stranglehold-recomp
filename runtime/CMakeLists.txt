@@ -1,10 +1,10 @@
 # ---------------------------------------------------------------------------
-# FrPPC: the recompiled game code (generated/ppc), compiled as one static lib.
+# JwshPPC: the recompiled game code (generated/ppc), compiled as one static lib.
 # ---------------------------------------------------------------------------
 file(GLOB JWSH_PPC_SOURCES CONFIGURE_DEPENDS ${JWSH_GENERATED_DIR}/ppc_recomp.*.cpp)
-add_library(FrPPC STATIC ${JWSH_PPC_SOURCES} ${JWSH_GENERATED_DIR}/ppc_func_mapping.cpp)
+add_library(JwshPPC STATIC ${JWSH_PPC_SOURCES} ${JWSH_GENERATED_DIR}/ppc_func_mapping.cpp)
 
-target_include_directories(FrPPC PUBLIC
+target_include_directories(JwshPPC PUBLIC
     ${JWSH_GENERATED_DIR}
     ${XR_DIR}/thirdparty/simde
     ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -13,16 +13,16 @@ target_include_directories(FrPPC PUBLIC
 set(JWSH_HOOKS_HEADER ${CMAKE_CURRENT_SOURCE_DIR}/include/jwsh_ppc_hooks.h)
 
 if(MSVC) # clang-cl
-    target_compile_options(FrPPC PUBLIC /FI${JWSH_HOOKS_HEADER} -msse4.1)
+    target_compile_options(JwshPPC PUBLIC /FI${JWSH_HOOKS_HEADER} -msse4.1)
     # Always optimise the generated code: unoptimised it uses enormous stack frames.
-    target_compile_options(FrPPC PRIVATE /W0 /O2 /clang:-fno-strict-aliasing)
+    target_compile_options(JwshPPC PRIVATE /W0 /O2 /clang:-fno-strict-aliasing)
 else()
-    target_compile_options(FrPPC PUBLIC "SHELL:-include \"${JWSH_HOOKS_HEADER}\"" -msse4.1)
-    target_compile_options(FrPPC PRIVATE -w -O2 -fno-strict-aliasing)
+    target_compile_options(JwshPPC PUBLIC "SHELL:-include \"${JWSH_HOOKS_HEADER}\"" -msse4.1)
+    target_compile_options(JwshPPC PRIVATE -w -O2 -fno-strict-aliasing)
 endif()
 
 # The 113k-line declarations header is included by all ~440 files.
-target_precompile_headers(FrPPC PRIVATE ${JWSH_GENERATED_DIR}/ppc_recomp_shared.h)
+target_precompile_headers(JwshPPC PRIVATE ${JWSH_GENERATED_DIR}/ppc_recomp_shared.h)
 
 # ---------------------------------------------------------------------------
 # StrangleholdRecomp: the host program
@@ -71,10 +71,10 @@ if(WIN32)
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/strangleholdrecomp.rc PROPERTIES
                                 OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/launcher/game.ico;${CMAKE_SOURCE_DIR}/launcher/versioninfo.rc")
 endif()
-# XenonUtils headers come via the XenonUtils link (after FrPPC, so the generated
+# XenonUtils headers come via the XenonUtils link (after JwshPPC, so the generated
 # ppc_context.h wins over the template of the same name).
 target_include_directories(StrangleholdRecomp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${XR_DIR}/thirdparty/TinySHA1 ${JWSH_VERSION_INCLUDE})
-target_link_libraries(StrangleholdRecomp PRIVATE FrPPC FrRenderer XenonUtils Threads::Threads)
+target_link_libraries(StrangleholdRecomp PRIVATE JwshPPC FrRenderer XenonUtils Threads::Threads)
 if(JWSH_HAVE_SDL)
     target_link_libraries(StrangleholdRecomp PRIVATE SDL2::SDL2-static)
     target_compile_definitions(StrangleholdRecomp PRIVATE JWSH_HAVE_SDL=1)

@@ -1,8 +1,61 @@
 diff --git a/XenonRecomp/recompiler.cpp b/XenonRecomp/recompiler.cpp
-index fa91527..bd9b5f3 100644
+index fa91527..d28f012 100644
 --- a/XenonRecomp/recompiler.cpp
 +++ b/XenonRecomp/recompiler.cpp
-@@ -525,6 +525,128 @@ bool Recompiler::Recompile(
+@@ -177,11 +177,18 @@ void Recompiler::Analyse()
+     auto& pdata = *image.Find(".pdata");
+     size_t count = pdata.size / sizeof(IMAGE_CE_RUNTIME_FUNCTION);
+     auto* pf = (IMAGE_CE_RUNTIME_FUNCTION*)pdata.data;
++    // Every .pdata function's range, for the gap walk below: a gap that starts
++    // inside one of them is the middle of a listed function, not a new one.
++    // Analysing from there can run forever (Stranglehold, 0x8279D8B8 inside
++    // 0x8279CC58..0x8279DD2C: 25 minutes, 45 GB).
++    std::vector<std::pair<size_t, size_t>> pdataRanges;
+     for (size_t i = 0; i < count; i++)
+     {
+         auto fn = pf[i];
+         fn.BeginAddress = ByteSwap(fn.BeginAddress);
+         fn.Data = ByteSwap(fn.Data);
++        if (fn.FunctionLength != 0)
++            pdataRanges.emplace_back(fn.BeginAddress, fn.BeginAddress + fn.FunctionLength * 4);
+ 
+         if (image.symbols.find(fn.BeginAddress) == image.symbols.end())
+         {
+@@ -193,6 +200,8 @@ void Recompiler::Analyse()
+         }
+     }
+ 
++    std::sort(pdataRanges.begin(), pdataRanges.end());
++
+     for (const auto& section : image.sections)
+     {
+         if (!(section.flags & SectionFlags_Code))
+@@ -242,7 +251,24 @@ void Recompiler::Analyse()
+             }
+             else
+             {
++                auto inside = std::upper_bound(pdataRanges.begin(), pdataRanges.end(), std::make_pair(base, SIZE_MAX));
++                if (inside != pdataRanges.begin() && (--inside)->first < base && base < inside->second &&
++                    inside->second <= section.base + section.size)
++                {
++                    fmt::println(stderr, "Gap at {:X} is inside .pdata function {:X}-{:X}: skipped to its end", base, inside->first, inside->second);
++                    data += inside->second - base;
++                    base = inside->second;
++                    continue;
++                }
+                 auto& fn = functions.emplace_back(Function::Analyze(data, dataEnd - data, base));
++                if (fn.size == 0)
++                {
++                    fmt::println(stderr, "Gap at {:X}: analysed as an empty function, skipped one instruction", base);
++                    functions.pop_back();
++                    base += 4;
++                    data += 4;
++                    continue;
++                }
+                 image.symbols.emplace(fmt::format("sub_{:X}", fn.base), fn.base, fn.size, Symbol_Function);
+ 
+                 base += fn.size;
+@@ -525,6 +551,128 @@ bool Recompiler::Recompile(
  
      switch (id)
      {
@@ -131,7 +184,7 @@ index fa91527..bd9b5f3 100644
      case PPC_INST_ADD:
          println("\t{}.u64 = {}.u64 + {}.u64;", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
          if (strchr(insn.opcode->name, '.'))
-@@ -609,7 +731,10 @@ bool Recompiler::Recompile(
+@@ -609,7 +757,10 @@ bool Recompiler::Recompile(
      case PPC_INST_BCTR:
          if (switchTable != config.switchTables.end())
          {
@@ -143,7 +196,7 @@ index fa91527..bd9b5f3 100644
  
              for (size_t i = 0; i < switchTable->second.labels.size(); i++)
              {
-@@ -712,7 +837,12 @@ bool Recompiler::Recompile(
+@@ -712,7 +863,12 @@ bool Recompiler::Recompile(
          break;
  
      case PPC_INST_BLRL:
@@ -157,7 +210,7 @@ index fa91527..bd9b5f3 100644
          break;
  
      case PPC_INST_BLT:
-@@ -723,6 +853,18 @@ bool Recompiler::Recompile(
+@@ -723,6 +879,18 @@ bool Recompiler::Recompile(
          println("\tif ({}.lt) return;", cr(insn.operands[0]));
          break;
  
@@ -176,7 +229,7 @@ index fa91527..bd9b5f3 100644
      case PPC_INST_BNE:
          printConditionalBranch(true, "eq");
          break;
-@@ -1135,6 +1277,7 @@ bool Recompiler::Recompile(
+@@ -1135,6 +1303,7 @@ bool Recompiler::Recompile(
  
      case PPC_INST_LVEWX:
      case PPC_INST_LVEWX128:
@@ -184,7 +237,7 @@ index fa91527..bd9b5f3 100644
      case PPC_INST_LVX:
      case PPC_INST_LVX128:
          // NOTE: for endian swapping, we reverse the whole vector instead of individual elements.
-@@ -1260,7 +1403,7 @@ bool Recompiler::Recompile(
+@@ -1260,7 +1429,7 @@ bool Recompiler::Recompile(
          break;
  
      case PPC_INST_MFTB:
@@ -193,7 +246,7 @@ index fa91527..bd9b5f3 100644
          break;
  
      case PPC_INST_MR:
-@@ -1311,6 +1454,17 @@ bool Recompiler::Recompile(
+@@ -1311,6 +1480,17 @@ bool Recompiler::Recompile(
              println("\t{}.compare<int32_t>({}.s32, 0, {});", cr(0), r(insn.operands[0]), xer());
          break;
  
@@ -211,7 +264,7 @@ index fa91527..bd9b5f3 100644
      case PPC_INST_MULLD:
          println("\t{}.s64 = {}.s64 * {}.s64;", r(insn.operands[0]), r(insn.operands[1]), r(insn.operands[2]));
          break;
-@@ -1386,6 +1540,8 @@ bool Recompiler::Recompile(
+@@ -1386,6 +1566,8 @@ bool Recompiler::Recompile(
      {
          const uint64_t mask = ComputeMask(insn.operands[3] + 32, insn.operands[4] + 32);
          println("\t{}.u64 = (__builtin_rotateleft32({}.u32, {}) & 0x{:X}) | ({}.u64 & 0x{:X});", r(insn.operands[0]), r(insn.operands[1]), insn.operands[2], mask, r(insn.operands[0]), ~mask);
@@ -220,7 +273,7 @@ index fa91527..bd9b5f3 100644
          break;
      }
  
-@@ -1671,6 +1827,13 @@ bool Recompiler::Recompile(
+@@ -1671,6 +1853,13 @@ bool Recompiler::Recompile(
          println("\t{}.u32 = {};", r(insn.operands[2]), ea());
          break;
  
@@ -234,7 +287,7 @@ index fa91527..bd9b5f3 100644
      case PPC_INST_STWUX:
          println("\t{} = {}.u32 + {}.u32;", ea(), r(insn.operands[1]), r(insn.operands[2]));
          println("\tPPC_STORE_U32({}, {}.u32);", ea(), r(insn.operands[0]));
-@@ -1769,6 +1932,7 @@ bool Recompiler::Recompile(
+@@ -1769,6 +1958,7 @@ bool Recompiler::Recompile(
          println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_and_si128(simde_mm_load_si128((simde__m128i*){}.u8), simde_mm_load_si128((simde__m128i*){}.u8)));", v(insn.operands[0]), v(insn.operands[1]), v(insn.operands[2]));
          break;
  
@@ -242,7 +295,7 @@ index fa91527..bd9b5f3 100644
      case PPC_INST_VANDC128:
          println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_andnot_si128(simde_mm_load_si128((simde__m128i*){}.u8), simde_mm_load_si128((simde__m128i*){}.u8)));", v(insn.operands[0]), v(insn.operands[2]), v(insn.operands[1]));
          break;
-@@ -1831,7 +1995,20 @@ bool Recompiler::Recompile(
+@@ -1831,7 +2021,20 @@ bool Recompiler::Recompile(
  
      case PPC_INST_VCMPBFP:
      case PPC_INST_VCMPBFP128:
@@ -264,7 +317,7 @@ index fa91527..bd9b5f3 100644
          break;
  
      case PPC_INST_VCMPEQFP:
-@@ -1899,7 +2076,12 @@ bool Recompiler::Recompile(
+@@ -1899,7 +2102,12 @@ bool Recompiler::Recompile(
      case PPC_INST_VMADDFP:
      case PPC_INST_VMADDFP128:
          printSetFlushMode(true);
@@ -278,7 +331,7 @@ index fa91527..bd9b5f3 100644
          break;
  
      case PPC_INST_VMAXFP:
-@@ -1963,7 +2145,9 @@ bool Recompiler::Recompile(
+@@ -1963,7 +2171,9 @@ bool Recompiler::Recompile(
      case PPC_INST_VNMSUBFP:
      case PPC_INST_VNMSUBFP128:
          printSetFlushMode(true);
@@ -289,7 +342,7 @@ index fa91527..bd9b5f3 100644
          break;
  
      case PPC_INST_VOR:
-@@ -2014,6 +2198,40 @@ bool Recompiler::Recompile(
+@@ -2014,6 +2224,40 @@ bool Recompiler::Recompile(
              println("\t{}.u32[{}] = {}.u32;", v(insn.operands[0]), insn.operands[4], temp());
              break;
  
@@ -330,7 +383,7 @@ index fa91527..bd9b5f3 100644
          case 5: // float16_4
              if (insn.operands[3] != 2 || insn.operands[4] > 2)
                  fmt::println("Unexpected float16_4 pack instruction at {:X}", base);
-@@ -2088,6 +2306,7 @@ bool Recompiler::Recompile(
+@@ -2088,6 +2332,7 @@ bool Recompiler::Recompile(
          break;
  
      case PPC_INST_VSEL:
@@ -338,7 +391,7 @@ index fa91527..bd9b5f3 100644
          println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_or_si128(simde_mm_andnot_si128(simde_mm_load_si128((simde__m128i*){}.u8), simde_mm_load_si128((simde__m128i*){}.u8)), simde_mm_and_si128(simde_mm_load_si128((simde__m128i*){}.u8), simde_mm_load_si128((simde__m128i*){}.u8))));", v(insn.operands[0]), v(insn.operands[3]), v(insn.operands[1]), v(insn.operands[3]), v(insn.operands[2]));
          break;
  
-@@ -2102,6 +2321,14 @@ bool Recompiler::Recompile(
+@@ -2102,6 +2347,14 @@ bool Recompiler::Recompile(
          println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_alignr_epi8(simde_mm_load_si128((simde__m128i*){}.u8), simde_mm_load_si128((simde__m128i*){}.u8), {}));", v(insn.operands[0]), v(insn.operands[1]), v(insn.operands[2]), 16 - insn.operands[3]);
          break;
  
@@ -353,7 +406,7 @@ index fa91527..bd9b5f3 100644
      case PPC_INST_VSLW:
      case PPC_INST_VSLW128:
          // TODO: vectorize, ensure endianness is correct
-@@ -2178,6 +2405,74 @@ bool Recompiler::Recompile(
+@@ -2178,6 +2431,81 @@ bool Recompiler::Recompile(
          }
          break;
  
@@ -405,6 +458,13 @@ index fa91527..bd9b5f3 100644
 +        println("\t  for (int i = 0; i < 4; i++) {{ {}.u16[i] = uint16_t(pb.u32[i]); {}.u16[4 + i] = uint16_t(pa.u32[i]); }} }}", v(insn.operands[0]), v(insn.operands[0]));
 +        break;
 +
++    case PPC_INST_VPKUHUS:
++    case PPC_INST_VPKUHUS128:
++        // Unsigned halfwords to unsigned bytes, saturated (as VPKUWUS one size down).
++        println("\t{{ PPCVRegister pa = {}, pb = {};", v(insn.operands[1]), v(insn.operands[2]));
++        println("\t  for (int i = 0; i < 8; i++) {{ {}.u8[i] = uint8_t(pb.u16[i] > 0xFF ? 0xFF : pb.u16[i]); {}.u8[8 + i] = uint8_t(pa.u16[i] > 0xFF ? 0xFF : pa.u16[i]); }} }}", v(insn.operands[0]), v(insn.operands[0]));
++        break;
++
 +    case PPC_INST_VPKUWUS:
 +    case PPC_INST_VPKUWUS128:
 +        println("\t{{ PPCVRegister pa = {}, pb = {};", v(insn.operands[1]), v(insn.operands[2]));
@@ -428,7 +488,7 @@ index fa91527..bd9b5f3 100644
      case PPC_INST_VSUBUBS:
          println("\tsimde_mm_store_si128((simde__m128i*){}.u8, simde_mm_subs_epu8(simde_mm_load_si128((simde__m128i*){}.u8), simde_mm_load_si128((simde__m128i*){}.u8)));", v(insn.operands[0]), v(insn.operands[1]), v(insn.operands[2]));
          break;
-@@ -2212,6 +2507,20 @@ bool Recompiler::Recompile(
+@@ -2212,6 +2540,20 @@ bool Recompiler::Recompile(
              println("\t{} = {};", v(insn.operands[0]), vTemp());
              break;
  
@@ -449,7 +509,7 @@ index fa91527..bd9b5f3 100644
          default:
              println("\t__builtin_debugtrap();");
              break;
-@@ -2438,10 +2747,25 @@ bool Recompiler::Recompile(const Function& fn)
+@@ -2438,10 +2780,25 @@ bool Recompiler::Recompile(const Function& fn)
          ++data;
      }
  
