@@ -372,9 +372,12 @@ namespace jwsh::prompts
         // on), key_<NAME>, or pad_<PAD> when nothing is.
         std::string KeyboardPicture(const std::string& pad)
         {
+            if (!pad.empty() && pad[0] == '@')   // a fixed picture (the D-pad's disc)
+                return pad.substr(1);
+            std::string mousePad = pad.compare(0, 5, "DPAD_") == 0 ? pad.substr(5) : pad;
             if (jwsh::options::MouseAim())
                 for (int b = 0; b < 5; b++)
-                    if (jwsh::options::MouseBinding(b) == pad)
+                    if (jwsh::options::MouseBinding(b) == mousePad)
                         return "mouse_" + std::to_string(b);
             std::string id = pad;
             for (auto& c : id)
@@ -425,7 +428,7 @@ namespace jwsh::prompts
                 else if (!std::strcmp(kind, "rect") && cur &&
                          std::sscanf(line.c_str(), "%15s %63s %d %d %d %d", kind, name, &x, &y, &w, &h) == 6)
                 {
-                    if (cur->overlay)   // clear the game's glyph there
+                    if (cur->overlay && name[0] != '@')   // clear the game's glyph there
                         for (int ty = std::max(0, y - margin); ty < std::min(cur->h, y + h + margin); ty++)
                             for (int tx = std::max(0, x - margin); tx < std::min(cur->w, x + w + margin); tx++)
                                 cur->rgba[(size_t(ty) * cur->w + tx) * 4 + 3] = 1;

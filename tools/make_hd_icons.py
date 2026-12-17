@@ -16,6 +16,10 @@ SS = 4   # supersampling
 
 ICONS_32 = {'A': 'B72D623C80CA893C', 'B': '84407D9149E4AF43', 'Y': 'D939DB19B7182199'}
 FONT_PAGE = 'CCBCAE6943D35F14'
+# The HUD's D-pad (64x64 DXT5): a disc 60 pixels across at the top left, with
+# the HUD's lines leaving it right and down (kept: drawn as an overlay at 4x).
+DPAD = 'FFBED5C504562797'
+DPAD_DISC = 240   # at 4x
 # Button glyph cells on the font page (x0, y0, x1, y1 inclusive, in its pixels).
 FONT_CELLS = {
     'A': (0, 2, 20, 20), 'B': (22, 2, 42, 20), 'X': (44, 2, 64, 20), 'Y': (66, 2, 86, 20),
@@ -130,6 +134,72 @@ def draw_ps(name, W, H):
         text_centered(d, (0, 0, N, M), PS_TEXT[name], min(M * 0.6, N * 0.44), (235, 235, 235, 255))
     return im.resize((W, H), Image.LANCZOS)
 
+def dpad_disc(D):
+    """The HUD's disc behind the D-pad: dark, with a light rim (D x D, supersampled)."""
+    im = Image.new('RGBA', (D, D), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([0, 0, D - 1, D - 1], fill=(205, 205, 210, 255))
+    r = D * 0.035
+    d.ellipse([r, r, D - 1 - r, D - 1 - r], fill=(38, 39, 43, 240))
+    return im, d
+
+def draw_dpad_xbox(W):
+    """The 360's D-pad, as the game's: a broad cross with rounded inner corners
+    filling the disc, dark hollows between its arms, a light edge round it."""
+    from PIL import ImageFilter, ImageChops
+    D = W * SS
+    c = D / 2
+    a, rc, line = D * 0.165, D * 0.14, int(D * 0.02) | 1
+    cross = Image.new('L', (D, D), 0)
+    d = ImageDraw.Draw(cross)
+    d.rectangle([c - a, 0, c + a, D], fill=255)
+    d.rectangle([0, c - a, D, c + a], fill=255)
+    for sx in (-1, 1):   # fillets in the inner corners
+        for sy in (-1, 1):
+            x0, y0 = c + sx * a, c + sy * a
+            d.rectangle([min(x0, x0 + sx * rc), min(y0, y0 + sy * rc), max(x0, x0 + sx * rc), max(y0, y0 + sy * rc)], fill=255)
+            cx, cy = x0 + sx * rc, y0 + sy * rc
+            d.ellipse([cx - rc, cy - rc, cx + rc, cy + rc], fill=0)
+    edge = cross.filter(ImageFilter.MaxFilter(line))
+    face = Image.new('RGBA', (D, D), (44, 46, 51, 255))
+    face.paste((205, 205, 210, 255), (0, 0), edge)
+    face.paste((84, 87, 94, 255), (0, 0), cross)
+    im, _ = dpad_disc(D)
+    mask = Image.new('L', (D, D), 0)
+    ImageDraw.Draw(mask).ellipse([D * 0.035, D * 0.035, D * 0.965, D * 0.965], fill=255)
+    im.paste(face, (0, 0), mask)
+    return im.resize((W, W), Image.LANCZOS)
+
+def draw_dpad_ps(W):
+    D = W * SS
+    im, d = dpad_disc(D)
+    c = D / 2
+    for ang in (0, 90, 180, 270):   # four separate pointed pads
+        t = Image.new('RGBA', im.size, (0, 0, 0, 0))
+        td = ImageDraw.Draw(t)
+        w, tip, end = D * 0.13, D * 0.09, D * 0.41
+        td.polygon([(c, c - tip), (c - w, c - tip - w), (c - w, c - end), (c + w, c - end), (c + w, c - tip - w)],
+                   fill=(92, 94, 101, 255))
+        td.polygon([(c, c - end + D * 0.05), (c - D * 0.05, c - end + D * 0.12), (c + D * 0.05, c - end + D * 0.12)],
+                   fill=(36, 37, 41, 255))
+        im.alpha_composite(t.rotate(ang, center=(c, c), resample=Image.BICUBIC))
+    return im.resize((W, W), Image.LANCZOS)
+
+def dpad_overlay(draw_dpad):
+    """The D-pad texture at 4x: the disc replaced (alpha 1 = cleared), the lines kept."""
+    page = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
+    mask = Image.new('L', (DPAD_DISC, DPAD_DISC), 0)
+    ImageDraw.Draw(mask).ellipse([0, 0, DPAD_DISC - 1, DPAD_DISC - 1], fill=255)
+    page.paste(Image.new('RGBA', (DPAD_DISC, DPAD_DISC), (0, 0, 0, 1)), (0, 0), mask)
+    icon = draw_dpad(DPAD_DISC)
+    px = icon.load()
+    for yy in range(icon.height):
+        for xx in range(icon.width):
+            if px[xx, yy][3] == 1:
+                px[xx, yy] = px[xx, yy][:3] + (2,)
+    page.paste(icon, (0, 0), icon.split()[3].point(lambda a: 255 if a else 0))
+    return page
+
 def build(set_name, draw):
     out = os.path.join(ROOT, 'assets', 'hd_textures', set_name)
     os.makedirs(out, exist_ok=True)
@@ -163,6 +233,9 @@ def build(set_name, draw):
         page.paste(cell, ((x0 - 1) * S, (y0 - 1) * S))
         icons.setdefault('font_' + name, icon)
     page.save(os.path.join(out, f'overlay_{FONT_PAGE}.png'))
+    dp = dpad_overlay(draw_dpad_ps if set_name == 'playstation' else draw_dpad_xbox)
+    dp.save(os.path.join(out, f'overlay_{DPAD}.png'))
+    icons['dpad'] = dp
     return icons
 
 # Keyboard / mouse: pictures of each key and mouse button, and where each pad
@@ -245,6 +318,10 @@ def build_keyboard(fallback_draw):
         pics['key_' + name] = draw_key(KEY_TEXT.get(name, name))
     for b in range(5):
         pics[f'mouse_{b}'] = draw_mouse(b)
+    disc, _ = dpad_disc(DPAD_DISC * SS)
+    pics['dpad_disc'] = disc.resize((DPAD_DISC, DPAD_DISC), Image.LANCZOS)
+    for pad, arrow in (('DPAD_UP', '\u2191'), ('DPAD_DOWN', '\u2193'), ('DPAD_LEFT', '\u2190'), ('DPAD_RIGHT', '\u2192')):
+        pics['pad_' + pad] = draw_key(arrow)
     for name, pad in PAD_OF.items():   # unbound: the Xbox button
         pics['pad_' + pad] = fallback_draw(name, 160, 160) if name not in ('RT', 'LT', 'RB', 'LB') else fallback_draw(name, 200, 140)
     for k, im in pics.items():
@@ -256,6 +333,12 @@ def build_keyboard(fallback_draw):
     lines.append(f'overlay {FONT_PAGE} 1024 1024 4')
     for name, (x0, y0, x1, y1) in FONT_CELLS.items():
         lines.append(f'rect {PAD_OF[name]} {x0 * 4} {y0 * 4} {(x1 - x0 + 1) * 4} {(y1 - y0 + 1) * 4}')
+    k, g = 78, 8   # D-pad keys: size, gap from the disc's edge
+    lines.append(f'overlay {DPAD} 256 256 0')
+    lines.append(f'rect @dpad_disc 0 0 {DPAD_DISC} {DPAD_DISC}')
+    m = (DPAD_DISC - k) // 2
+    lines += [f'rect DPAD_UP {m} {g + 6} {k} {k}', f'rect DPAD_DOWN {m} {DPAD_DISC - g - 6 - k} {k} {k}',
+              f'rect DPAD_LEFT {g + 6} {m} {k} {k}', f'rect DPAD_RIGHT {DPAD_DISC - g - 6 - k} {m} {k} {k}']
     open(os.path.join(out, 'layout.txt'), 'w', newline='\n').write('\n'.join(lines) + '\n')
     return pics
 
