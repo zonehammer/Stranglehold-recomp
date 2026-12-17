@@ -1228,10 +1228,12 @@ namespace
                     jwsh::options::SetFov(pick);
             }
 #endif
-#if GAME_DS || GAME_FR
+#if GAME_DS || GAME_FR || GAME_JWSH
             {
                 int fov = jwsh::options::CameraFov(), pick = fov;
-#if GAME_FR
+#if GAME_JWSH
+                Row("Field of view", "Horizontal, in degrees. 90 is the game's own; aiming still zooms in from it.");
+#elif GAME_FR
                 Row("Field of view", "Horizontal, in degrees at 16:9 (wider screens see more at the sides). 52 is the game's own.");
 #else
                 Row("Field of view", "The game's camera field of view. 65 is the game's own.");

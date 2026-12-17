@@ -46,4 +46,32 @@ PPC_FUNC(sub_82893978)
     }
     __imp__sub_82893978(ctx, base);
 }
+
+// Field of view. UE3's FPerspectiveMatrix(HalfFOV f1, Width f2, Height f3, MinZ f4)
+// (sub_82712F28) builds every camera projection; the game camera's come from
+// sub_82AA0400 (calls returning to 0x82AA0880 and 0x82AA0990). A scan of the
+// menus and the first level saw 90 degrees (horizontal) there, with the game's
+// own changes (aiming, cut-scenes) around it. Those projections get their
+// tan(HalfFOV) scaled by tan(fov / 2) / tan(45), so the game's own zoom stays
+// relative to the slider; at 90 nothing changes.
+#include <cmath>
+extern "C" void __imp__sub_82712F28(PPCContext& ctx, uint8_t* base);
+PPC_FUNC(sub_82712F28)
+{
+    uint32_t lr = uint32_t(ctx.lr);
+    int fov = jwsh::options::CameraFov();
+    if ((lr == 0x82AA0880 || lr == 0x82AA0990) && fov != 90 && ctx.f1.f64 > 0 && ctx.f1.f64 < 1.55)
+    {
+        constexpr double kPi = 3.14159265358979;
+        double scale = std::tan(fov * kPi / 360.0);   // tan(45) is 1
+        double half = std::atan(std::tan(ctx.f1.f64) * scale);
+        static std::atomic<int> s_logged{ 0 };
+        static std::atomic<int> s_last{ 0 };
+        int key = int(ctx.f1.f64 * 100000) ^ (fov << 20);
+        if (s_last.exchange(key) != key && s_logged.fetch_add(1) < 20)
+            jwsh::Log("FOV: camera %.1f degrees widened to %.1f (slider %d)", ctx.f1.f64 * 360 / kPi, half * 360 / kPi, fov);
+        ctx.f1.f64 = half;
+    }
+    __imp__sub_82712F28(ctx, base);
+}
 #endif
