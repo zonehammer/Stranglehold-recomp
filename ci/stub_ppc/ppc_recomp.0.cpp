@@ -656,3 +656,14 @@ PPC_FUNC_IMPL(__imp__sub_82ECAA98) {
 PPC_FUNC_IMPL(__imp__sub_82ECB018) {
 	PPC_FUNC_PROLOGUE();
 }
+
+// Overridden by jwsh_mouselook.cpp and jwsh_fps.cpp.
+PPC_FUNC_IMPL(__imp__sub_8252CCD8) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_82893978) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_828E9CA8) {
+	PPC_FUNC_PROLOGUE();
+}
