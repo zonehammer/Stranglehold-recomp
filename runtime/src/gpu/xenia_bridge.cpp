@@ -1561,7 +1561,9 @@ namespace
             float width = std::min(em * 44, io.DisplaySize.x * 0.95f);
             ImGui::SetNextWindowSizeConstraints(ImVec2(width, 0), ImVec2(width, io.DisplaySize.y * 0.9f));
             bool open = true;
-            if (!s_settingsShown || s_padFocus)
+            // Focus on opening, and after a controller press only if nothing has focus
+            // (taking it every press closed an open drop-down list).
+            if (!s_settingsShown || (s_padFocus && !ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow)))
                 ImGui::SetNextWindowFocus();   // so the controller drives this window
             s_padFocus = false;
             s_settingsShown = true;
