@@ -45,6 +45,7 @@ namespace jwsh::outfit
             { "hair", 0xe8afa70779f8fdf7ull, 20, 131072, Pick::kAll, true },  // 256x512 copies
             { "hair", 0x2fdc366b00beac1aull, 20, 131072, Pick::kAll, true },
         };
+        const char* const kShades[] = { "Original", "Darker", "Lighter" };   // armour targets only
 #endif
 
         struct Entry
