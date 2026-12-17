@@ -174,6 +174,10 @@ def main():
         shutil.copy2(launcher, os.path.join(out, "Stranglehold Launcher.exe"))
     else:
         print("   (no StrangleholdLauncher.exe in the build - the package has the game only)")
+    # HD button icons (the project's own drawings, assets/hd_textures).
+    hd = os.path.join(REPO, "assets", "hd_textures")
+    if os.path.isdir(hd):
+        copy_tree(hd, os.path.join(out, "hd_textures"))
 
     with open(os.path.join(out, "README.txt"), "w", newline="\r\n") as f:
         f.write(README)
