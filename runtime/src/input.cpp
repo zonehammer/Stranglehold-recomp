@@ -613,10 +613,14 @@ namespace jwsh
                 ly = int16_t(my * 32767 * scale);
             }
             MouseAim(rx, ry, b, lt, rt);
+            // Diagnostic keys (F3, F7-F10) only with JWSH_DEBUG_KEYS=1: a player
+            // pressing one by accident gets a memory dump, a burst of frames or a
+            // camera scan that drives the right stick.
+            static const bool s_debugKeys = std::getenv("JWSH_DEBUG_KEYS") != nullptr;
             // F9: trace the next two frames' draws to xenia_gpu.log.
             static bool f9 = false;
             bool f9Now = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
-            if (f9Now && !f9)
+            if (s_debugKeys && f9Now && !f9)
             {
                 if (GetAsyncKeyState(VK_CONTROL) & 0x8000)
                 {
@@ -639,7 +643,7 @@ namespace jwsh
             // F3: dump the game's memory to frames\memdump_<n>.bin (diagnostics).
             static bool f3 = false;
             bool f3Now = (GetAsyncKeyState(VK_F3) & 0x8000) != 0;
-            if (f3Now && !f3)
+            if (s_debugKeys && f3Now && !f3)
             {
                 Log("Input: F3 - memory dump at the next frame");
                 RequestMemoryDump();
@@ -660,7 +664,7 @@ namespace jwsh
             // F7: camera finder (camscan.txt) for direct mouse aim.
             static bool f7 = false;
             bool f7Now = (GetAsyncKeyState(VK_F7) & 0x8000) != 0;
-            if (f7Now && !f7)
+            if (s_debugKeys && f7Now && !f7)
             {
                 if (GetAsyncKeyState(VK_CONTROL) & 0x8000)
                     camscan::StartProjScan();
@@ -673,13 +677,13 @@ namespace jwsh
             // F8: save the next 48 frames (frames/burst_*.png) for diagnosing glitches.
             static bool f8 = false;
             bool f8Now = (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
-            if (f8Now && !f8)
+            if (s_debugKeys && f8Now && !f8)
                 renderer::RequestBurstCapture();
             f8 = f8Now;
             // F10: start / stop the sampling profiler (profile.txt).
             static bool f10 = false;
             bool f10Now = (GetAsyncKeyState(VK_F10) & 0x8000) != 0;
-            if (f10Now && !f10)
+            if (s_debugKeys && f10Now && !f10)
                 profiler::Toggle();
             f10 = f10Now;
             return b;

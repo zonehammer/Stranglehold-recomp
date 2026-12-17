@@ -2,7 +2,7 @@
 
 # Stranglehold Recompiled
 
-A work-in-progress native Windows port of **John Woo Presents Stranglehold** (Xbox 360, 2007,
+A native Windows port of **John Woo Presents Stranglehold** (Xbox 360, 2007,
 Midway Chicago / Midway Games) made by **static recompilation**: the game's PowerPC code is
 translated to C++ and compiled for x64, then run on a small runtime that plays the part of the
 console. Graphics and audio use [Xenia](https://github.com/xenia-project/xenia)'s GPU and audio
@@ -21,9 +21,19 @@ derived from the game is ever committed.
 
 ## Status
 
-**Early work in progress (0.0.x): not playable yet.** The repository has just been set up
-from the Fracture recomp; the game's code is not recompiled yet. Follow the commits for
-progress.
+**1.0.0: first release, playable.** The game runs natively from the title screen through
+the menus into gameplay, with a controller or keyboard and mouse. Please report anything
+that goes wrong (the launcher has a bug report button).
+
+### What's new in 1.0.0
+
+- First public release.
+- **True 1:1 mouse aim:** the mouse turns the camera directly, like a PC game (raw input, no
+  stick dead zone or acceleration). Turn the game's aim assist off when you use it.
+- **HD button icons:** the game's blurry button icons are replaced with sharp HD ones, as
+  Xbox, PlayStation or keyboard and mouse icons (F1 > Button prompts; Auto picks keyboard and
+  mouse with no controller, PlayStation with a PlayStation pad). The keyboard set shows the
+  keys and mouse buttons you have bound. The HUD's D-pad is replaced too.
 
 ## Installing (Windows 10/11, 64-bit)
 
