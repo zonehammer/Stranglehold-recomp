@@ -114,7 +114,7 @@ namespace
     {
         kFps = 100, kResolution, kFullscreen, kShowFps,
         kFilter, kSharpness, kSharpnessValue, kAntialiasing,
-        kMouseAim, kSensitivity, kSensitivityValue, kInvertY, kVibration, kMouseNative,
+        kMouseAim, kSensitivity, kSensitivityValue, kInvertY, kVibration,
         kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kBrightnessValue, kContrast, kContrastValue, kGamma, kGammaValue, kSaturation, kSaturationValue, kScreenFilter, kFilterStrength, kFilterStrengthValue, kFov, kFovValue, kAsyncShaders, kShaderPreload, kLanguage,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
@@ -577,9 +577,6 @@ namespace
 #endif
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
         s_ini.Set("vibration", Checked(kVibration));
-#if GAME_JWSH
-        s_ini.Set("mouse_native", Checked(kMouseNative));
-#endif
         s_ini.Set("shader_cache", Checked(kShaderCache));
         s_ini.Set("video_mode", Checked(kVideoMode));
         s_ini.Set("achievement_popups", Checked(kPopups));
@@ -1488,9 +1485,6 @@ namespace
         Label(L"Field of view", 22, 294);
         constexpr int kMaxFov = GAME_JWSH ? 160 : 110;
         Slider(kFov, kFovValue, 136, 292, 150, 50, kMaxFov, clampIni("field_of_view", GAME_JWSH ? 90 : 52, 50, kMaxFov), L"\u00B0");
-#if GAME_JWSH
-        Check(kMouseNative, L"Native mouse look (as on PC, no stick feel)", 22, 324, ini.Get("mouse_native", 0) != 0, 300);
-#endif
 #if !GAME_JWSH   // Stranglehold: button prompts not hooked up yet
         Label(L"Button prompts", 22, 324);
         Combo(kPrompts, 136, 322, 190, { L"Automatic (your device)", L"Xbox", L"PlayStation", L"Keyboard / mouse" },
