@@ -1528,6 +1528,13 @@ namespace
                 bool invert = jwsh::options::MouseInvertY();
                 if (RowCheck("Invert mouse Y", &invert))
                     jwsh::options::SetMouseInvertY(invert);
+#if GAME_JWSH
+                bool native = jwsh::options::MouseNative();
+                if (RowCheck("Native mouse look", &native,
+                             "The mouse goes to the game as a PC mouse, the way the PC version gets it: "
+                             "no stick dead zone, acceleration or turn speed limit. Off: the mouse acts as the right stick."))
+                    jwsh::options::SetMouseNative(native);
+#endif
 #if GAME_DS || GAME_FR
                 bool native = jwsh::options::MouseNative();
                 if (RowCheck("Native mouse look", &native,
