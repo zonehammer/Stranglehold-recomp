@@ -1489,7 +1489,7 @@ namespace
         constexpr int kMaxFov = GAME_JWSH ? 160 : 110;
         Slider(kFov, kFovValue, 136, 292, 150, 50, kMaxFov, clampIni("field_of_view", GAME_JWSH ? 90 : 52, 50, kMaxFov), L"\u00B0");
 #if GAME_JWSH
-        Check(kMouseNative, L"Native mouse look (as on PC, no stick feel)", 22, 324, ini.Get("mouse_native", 1) != 0, 300);
+        Check(kMouseNative, L"Native mouse look (as on PC, no stick feel)", 22, 324, ini.Get("mouse_native", 0) != 0, 300);
 #endif
 #if !GAME_JWSH   // Stranglehold: button prompts not hooked up yet
         Label(L"Button prompts", 22, 324);

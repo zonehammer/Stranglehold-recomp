@@ -60,17 +60,26 @@ PPC_FUNC(sub_82C40100)
         const char* v = std::getenv("JWSH_MOUSELOOK_TEST");
         return v ? std::atof(v) : 0.0;
     }();
+    static const double s_testY = [] {
+        const char* v = std::getenv("JWSH_MOUSELOOK_TEST_Y");
+        return v ? std::atof(v) : 0.0;
+    }();
     double dx = 0, dy = 0;
-    if (s_test != 0)
+    if (s_test != 0 || s_testY != 0)
+    {
         dx = s_test;
+        dy = s_testY;
+    }
     else if (!jwsh::options::MouseNative() || !jwsh::TakeLookDelta(dx, dy))
         return;
     if (dx == 0 && dy == 0)
         return;
 
-    // Unreal's PC mouse: the raw count, scaled by the game's own sensitivity in
-    // script. mouse_sensitivity 50 is 1:1.
-    double scale = jwsh::options::MouseSensitivity() / 50.0;
+    // The game's script turns about 4.5 degrees per count (measured: 1 a frame
+    // turned a half circle a second at 40 FPS), far more than a desktop mouse
+    // wants. mouse_sensitivity 50 gives about 0.07 degrees per pixel, a usual
+    // PC shooter feel; 1-200 scales it.
+    double scale = jwsh::options::MouseSensitivity() / 50.0 / 64.0;
     if (jwsh::options::MouseInvertY())
         dy = -dy;
     PPCContext saved = ctx;
