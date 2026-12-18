@@ -1079,7 +1079,7 @@ namespace
                 if (RowCombo("Language", &pick, kNames, 6, "Text and speech. Takes effect at the next start."))
                     jwsh::options::SetLanguage(kIds[pick]);
             }
-#if !(GAME_FNC || GAME_JWSH)   // Stranglehold: not hooked up yet
+#if !GAME_FNC
             {
                 static const char* kNames[] = { "Automatic", "Xbox", "PlayStation", "Keyboard / mouse" };
                 int pick = jwsh::options::ButtonPrompts();

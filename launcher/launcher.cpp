@@ -572,9 +572,7 @@ namespace
         s_ini.Set("screen_filter_strength", Pos(kFilterStrength));
 #endif
         s_ini.Set("field_of_view", Pos(kFov));
-#if !GAME_JWSH
         s_ini.Set("button_prompts", Selected(kPrompts));
-#endif
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
         s_ini.Set("vibration", Checked(kVibration));
         s_ini.Set("shader_cache", Checked(kShaderCache));
@@ -1485,11 +1483,9 @@ namespace
         Label(L"Field of view", 22, 294);
         constexpr int kMaxFov = GAME_JWSH ? 160 : 110;
         Slider(kFov, kFovValue, 136, 292, 150, 50, kMaxFov, clampIni("field_of_view", GAME_JWSH ? 90 : 52, 50, kMaxFov), L"\u00B0");
-#if !GAME_JWSH   // Stranglehold: button prompts not hooked up yet
         Label(L"Button prompts", 22, 324);
         Combo(kPrompts, 136, 322, 190, { L"Automatic (your device)", L"Xbox", L"PlayStation", L"Keyboard / mouse" },
               clampIni("button_prompts", 0, 0, 3));
-#endif
 
         // Other
         Group(L"Other", 350, 186, 330, 168);
