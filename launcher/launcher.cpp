@@ -118,8 +118,9 @@ namespace
         kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kBrightnessValue, kContrast, kContrastValue, kGamma, kGammaValue, kSaturation, kSaturationValue, kScreenFilter, kFilterStrength, kFilterStrengthValue, kFov, kFovValue, kAsyncShaders, kShaderPreload, kLanguage,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
-        kMonitor, kPadTest, kAchievements, kSuit, kPlates, kSkin, kHandheld,
+        kMonitor, kPadTest, kAchievements, kSuit, kPlates, kSkin, kHandheld, kCheatGod, kCheatOneHit, kCheatTequila, kCheatBombs,
         kMenuOpenSaves = 500, kMenuBackup, kMenuImportZip, kMenuImportFolder, kMenuClearShaders, kMenuFreeSpace,
+
         kKeyFirst = 300,                       // one combo per keybinds action
         kKeysOk = kKeyFirst + jwsh::keybinds::kActionCount, kKeysReset, kKeysCancel,
         kMouseFirst = 400,                     // one combo per mouse button
@@ -139,8 +140,8 @@ namespace
     HWND s_parent = nullptr;   // where Make() puts controls (the main window or the keyboard window)
 
     int s_bannerHeight = 0;
-#if GAME_FR
-    constexpr int kCharacterRow = 64;    // Fracture's Character group (Jet's colours)
+#if GAME_FR || GAME_JWSH
+    constexpr int kCharacterRow = 64;    // Fracture's Character group (Jet's colours), Stranglehold's Cheats
 #else
     constexpr int kCharacterRow = 0;
 #endif
@@ -588,6 +589,12 @@ namespace
             int pick = Selected(kLanguage);
             s_ini.Set("language", kLanguageIds[pick >= 0 && pick < 6 ? pick : 0]);
         }
+#if GAME_JWSH
+        s_ini.Set("god_mode", Checked(kCheatGod));
+        s_ini.Set("one_hit_kills", Checked(kCheatOneHit));
+        s_ini.Set("infinite_tequila", Checked(kCheatTequila));
+        s_ini.Set("fast_bombs", Checked(kCheatBombs));
+#endif
         s_ini.Set("suit_colour", std::max(0, Selected(kSuit)));
         s_ini.Set("plate_shade", std::max(0, Selected(kPlates)));
         s_ini.Set("skin_colour", std::max(0, Selected(kSkin)));
@@ -1529,6 +1536,17 @@ namespace
               clampIni("skin_colour", 0, 0, 11));
 #endif
 
+#if GAME_JWSH
+        // Cheats (the game's own settings, applied when it starts)
+        {
+            const int y = 434 + kFilterRow;
+            Group(L"Cheats", 10, y, 670, 56);
+            Check(kCheatGod, L"God mode", 22, y + 22, ini.Get("god_mode", 0) != 0, 150);
+            Check(kCheatOneHit, L"One-hit kills", 186, y + 22, ini.Get("one_hit_kills", 0) != 0, 150);
+            Check(kCheatTequila, L"Infinite Tequila Time", 350, y + 22, ini.Get("infinite_tequila", 0) != 0, 160);
+            Check(kCheatBombs, L"Fast Tequila Bombs", 514, y + 22, ini.Get("fast_bombs", 0) != 0, 160);
+        }
+#endif
         // Help
         constexpr int dy = kCharacterRow + kFilterRow;   // everything below moves up when there's no Character group
         Group(L"Help", 10, 434 + dy, 670, 76);

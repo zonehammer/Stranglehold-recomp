@@ -27,6 +27,11 @@ that goes wrong (the launcher has a bug report button).
 
 ### What's new in 1.0.1
 
+- **Cheats:** God mode, One-hit kills, Infinite Tequila Time and Fast Tequila Bombs, in the
+  launcher's Cheats section and the F1 menu's Cheats tab. They use the game's own settings
+  and take effect when the game starts.
+- **Linux / Steam Deck / ROG Ally (Bazzite) installs work again:** 1.0.0's Linux build stopped
+  at "set JWSH_HOST_XENONRECOMP".
 - The **Button prompts** choice (Automatic / Xbox / PlayStation / keyboard and mouse) is now in
   the launcher and the F1 overlay (1.0.0 only had it in stranglehold.ini).
 - The README lists every feature.
@@ -73,6 +78,10 @@ tabs).
   uses keyboard and mouse with no controller, PlayStation with a PlayStation pad, else Xbox.
   The keyboard set shows the keys and mouse buttons you have bound. Takes effect at the next
   start.
+
+**Cheats**
+- God mode, One-hit kills, Infinite Tequila Time and Fast Tequila Bombs (launcher Cheats
+  section, F1 > Cheats). They take effect when the game starts.
 
 **Other**
 - Skip the intro movies; game language (English, German, French, Spanish, Italian).

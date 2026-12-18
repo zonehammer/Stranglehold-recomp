@@ -36,7 +36,7 @@ namespace jwsh::options
         std::atomic<int> s_videoMode{ 1 };
         int s_scale = 1, s_scaleRunning = 1;
         constexpr int kMaxCameraFov = GAME_JWSH ? 160 : 110;
-        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ 0 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_cameraFov{ GAME_FR ? 52 : GAME_JWSH ? 90 : 65 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_screenFilter{ 0 }, s_screenFilterStrength{ 100 };
+        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ 0 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_oneHitKills{ 0 }, s_infiniteTequila{ 0 }, s_fastBombs{ 0 }, s_cameraFov{ GAME_FR ? 52 : GAME_JWSH ? 90 : 65 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_screenFilter{ 0 }, s_screenFilterStrength{ 100 };
         // stranglehold.ini lives next to the exe, where the launcher edits it - not in
         // whatever folder the game was started from (two copies drifted apart:
         // launcher settings "not saving"). An older copy in the current folder
@@ -205,6 +205,12 @@ namespace jwsh::options
 #endif
         std::fprintf(f, "# vibration: controller rumble on (1) or off (0)\n");
         std::fprintf(f, "vibration = %d\n", s_vibration.load());
+#if GAME_JWSH
+        std::fprintf(f, "# cheats (take effect at the next start): god_mode = no damage, one_hit_kills, infinite_tequila = Tequila Time never runs out, fast_bombs = Tequila Bombs fill fast\n");
+        std::fprintf(f, "one_hit_kills = %d\n", s_oneHitKills.load());
+        std::fprintf(f, "infinite_tequila = %d\n", s_infiniteTequila.load());
+        std::fprintf(f, "fast_bombs = %d\n", s_fastBombs.load());
+#endif
         std::fprintf(f, "god_mode = %d\n", s_godMode.load());
         std::fprintf(f, "infinite_ammo = %d\n", s_infiniteAmmo.load());
 #if GAME_FR || GAME_JWSH   // the launcher's key
@@ -544,6 +550,9 @@ namespace jwsh::options
                 else if (!std::strcmp(key, "vibration")) s_vibration = value != 0;
                 else if (!std::strcmp(key, "god_mode")) s_godMode = value != 0;
                 else if (!std::strcmp(key, "infinite_ammo")) s_infiniteAmmo = value != 0;
+                else if (!std::strcmp(key, "one_hit_kills")) s_oneHitKills = value != 0;
+                else if (!std::strcmp(key, "infinite_tequila")) s_infiniteTequila = value != 0;
+                else if (!std::strcmp(key, "fast_bombs")) s_fastBombs = value != 0;
 #if GAME_FR
                 else if (!std::strcmp(key, "field_of_view")) s_cameraFov = Clamp(value, 50, kMaxCameraFov);
 #else
@@ -824,6 +833,12 @@ namespace jwsh::options
     void SetGodMode(bool v) { s_godMode = v; Save(); }
     bool InfiniteAmmo() { return s_infiniteAmmo.load(std::memory_order_relaxed) != 0; }
     void SetInfiniteAmmo(bool v) { s_infiniteAmmo = v; Save(); }
+    bool OneHitKills() { return s_oneHitKills.load(std::memory_order_relaxed) != 0; }
+    void SetOneHitKills(bool v) { s_oneHitKills = v; Save(); }
+    bool InfiniteTequila() { return s_infiniteTequila.load(std::memory_order_relaxed) != 0; }
+    void SetInfiniteTequila(bool v) { s_infiniteTequila = v; Save(); }
+    bool FastBombs() { return s_fastBombs.load(std::memory_order_relaxed) != 0; }
+    void SetFastBombs(bool v) { s_fastBombs = v; Save(); }
     bool Effects30() { return s_effects30.load(std::memory_order_relaxed) != 0; }
     void SetEffects30(bool v) { s_effects30 = v; Save(); }
     int CameraFov() { return s_cameraFov.load(std::memory_order_relaxed); }

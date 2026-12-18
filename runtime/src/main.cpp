@@ -34,6 +34,10 @@
 #include <map>
 
 namespace fs = std::filesystem;
+namespace jwsh::ini_override
+{
+    void Prepare(const std::filesystem::path& gameDir, const std::filesystem::path& hddDir);
+}
 using namespace jwsh;
 
 // save_backups: a copy of the saves (and achievements.ini) in
@@ -209,6 +213,7 @@ int main(int argc, char** argv)
         BackUpSaves(hddDir);
     if (options::MusicMode() != 0)
         music::Start();
+    jwsh::ini_override::Prepare(gameDir, hddDir);
     InitFileSystem(gameDir, hddDir);
     achievements::Load(hddDir);
     if (options::ShaderCache())

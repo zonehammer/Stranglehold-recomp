@@ -38,6 +38,10 @@ namespace jwsh::keyprompts
 
 using namespace jwsh;
 
+namespace jwsh::ini_override
+{
+    const fs::path& OverridePath();
+}
 namespace jwsh::prompts
 {
     std::filesystem::path SubstituteTexture(const std::filesystem::path& host, const std::filesystem::path& hddDir);
@@ -176,6 +180,11 @@ namespace
         fs::path host = best->root;
         for (const auto& comp : comps)
             host = MatchComponent(host, comp);
+        // Cheats: our changed copy of the game's settings (ini_override.cpp).
+        static const std::string kCoalesced = "\\xenon\\cooked\\coalesced.ini";
+        if (const fs::path& o = jwsh::ini_override::OverridePath(); !o.empty() && lp.size() >= kCoalesced.size() &&
+            lp.compare(lp.size() - kCoalesced.size(), kCoalesced.size(), kCoalesced) == 0)
+            return { o, best, true };
         return { host, best, true };
     }
 

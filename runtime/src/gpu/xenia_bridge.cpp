@@ -1552,6 +1552,30 @@ namespace
             DrawKeyboard();
         }
 
+#if GAME_JWSH
+        // Cheats: the game's own damage and Tequila settings (ini_override.cpp), read when it starts.
+        void TabCheats()
+        {
+            ImGui::TextDisabled("Cheats take effect the next time the game starts.");
+            ImGui::Spacing();
+            if (!BeginRows("cheats"))
+                return;
+            bool god = jwsh::options::GodMode();
+            if (RowCheck("God mode", &god, "You take no damage."))
+                jwsh::options::SetGodMode(god);
+            bool oneHit = jwsh::options::OneHitKills();
+            if (RowCheck("One-hit kills", &oneHit, "Enemies go down in one shot (bosses take more)."))
+                jwsh::options::SetOneHitKills(oneHit);
+            bool tequila = jwsh::options::InfiniteTequila();
+            if (RowCheck("Infinite Tequila Time", &tequila, "The slow-motion meter never runs out."))
+                jwsh::options::SetInfiniteTequila(tequila);
+            bool bombs = jwsh::options::FastBombs();
+            if (RowCheck("Fast Tequila Bombs", &bombs, "The Tequila Bomb meter fills after a few stars."))
+                jwsh::options::SetFastBombs(bombs);
+            ImGui::EndTable();
+        }
+#endif
+
         void DrawSettings(ImGuiIO& io, float scale)
         {
             ApplyStyle(scale);
@@ -1622,6 +1646,10 @@ namespace
                 tabIndex++;
                 if (ImGui::BeginTabItem("Controls", nullptr, tabFlags())) { tabShown(); ImGui::Spacing(); TabControls(); ImGui::EndTabItem(); }
                 tabIndex++;
+#if GAME_JWSH
+                if (ImGui::BeginTabItem("Cheats", nullptr, tabFlags())) { tabShown(); ImGui::Spacing(); TabCheats(); ImGui::EndTabItem(); }
+                tabIndex++;
+#endif
                 if (ImGui::BeginTabItem("Achievements", nullptr, tabFlags())) { tabShown(); ImGui::Spacing(); DrawAchievements(scale); ImGui::EndTabItem(); }
                 tabIndex++;
                 s_tabCount = std::max(1, tabIndex);

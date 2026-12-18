@@ -54,6 +54,13 @@ namespace jwsh::options
     void SetGodMode(bool v);
     bool InfiniteAmmo();
     void SetInfiniteAmmo(bool v);
+    // Stranglehold cheats through the game's own settings (ini_override.cpp; next start).
+    bool OneHitKills();
+    void SetOneHitKills(bool v);
+    bool InfiniteTequila();
+    void SetInfiniteTequila(bool v);
+    bool FastBombs();
+    void SetFastBombs(bool v);
     // Fracture: particle effects (sparks, the glaive's hits) updated at most
     // 30 times a second above 30 FPS (ds_effects.cpp), stranglehold.ini effects_30fps.
     bool Effects30();
