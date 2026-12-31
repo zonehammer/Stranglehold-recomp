@@ -2,10 +2,6 @@
 
 # Stranglehold Recompiled
 
-<p align="center">
-  <a href="https://ko-fi.com/zonehammer"><img src="docs/ko-fi.svg" alt="Brought back a favourite? These ports are free. If you're having fun, buy me a coffee and help fuel the next one: ko-fi.com/zonehammer" width="100%"></a>
-</p>
-
 A native Windows port of **John Woo Presents Stranglehold** (Xbox 360, 2007,
 Midway Chicago / Midway Games) made by **static recompilation**: the game's PowerPC code is
 translated to C++ and compiled for x64, then run on a small runtime that plays the part of the
@@ -174,3 +170,8 @@ projects keep their own licences. This project contains no game code or assets a
 intended for people who own a legitimate copy of Stranglehold. It is not affiliated
 with or endorsed by Midway, Warner Bros. or Tiger Hill Entertainment. Stranglehold is a
 trademark of its respective owner.
+
+<p align="center">
+  Enjoying this port? You can help fuel the next one.<br><br>
+  <a href="https://ko-fi.com/zonehammer"><img src="docs/ko-fi-small.svg" alt="Support me on Ko-fi" width="230"></a>
+</p>
